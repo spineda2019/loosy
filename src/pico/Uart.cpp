@@ -13,6 +13,7 @@
 #include <hardware/uart.h>
 #include <pico/types.h>
 
+#include <string_view>
 #include <utility>
 
 namespace pico {
@@ -60,6 +61,20 @@ Uart::Uart(UartTxPin tx_pin, ::uint baud) noexcept
     ::gpio_set_function(std::to_underlying(tx_pin), ::GPIO_FUNC_UART);
     ::gpio_set_function(std::to_underlying(MatchingRx(tx_pin)),
                         ::GPIO_FUNC_UART);
+}
+
+void Uart::WriteChar(char c) const noexcept { ::uart_putc(uart, c); }
+void Uart::Write(std::string_view str) const noexcept {
+    for (const auto c : str) {
+        this->WriteChar(c);
+    }
+}
+std::optional<char> Uart::ReadChar() const noexcept {
+    if (::uart_is_readable(uart)) {
+        return ::uart_getc(uart);
+    } else {
+        return std::nullopt;
+    }
 }
 
 }  // namespace pico

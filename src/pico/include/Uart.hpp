@@ -12,6 +12,8 @@
 #include <hardware/uart.h>
 #include <pico/types.h>
 //
+#include <optional>
+#include <string_view>
 #include <utility>
 //
 #include <GPIO.hpp>
@@ -36,6 +38,10 @@ enum struct UartRxPin : ::uint {
 struct Uart final {
     /// rx automatically computable
     explicit Uart(UartTxPin, ::uint baud) noexcept;
+
+    void WriteChar(char) const noexcept;
+    void Write(std::string_view) const noexcept;
+    std::optional<char> ReadChar() const noexcept;
 
     ::uart_inst_t* uart;
 };
