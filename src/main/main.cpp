@@ -11,10 +11,12 @@
 #include <cstdint>
 //
 #include <GPIO.hpp>
+#include <Uart.hpp>
 
 int main() {
+    pico::Uart uart{pico::UartTxPin::GP0, 115200};
+
     pico::GPIO<pico::Direction::Out> led{pico::Pin::OnBoardLED};
-    pico::GPIO<pico::Direction::Out> blink{pico::Pin::Zero};
 
     led.Pull(pico::PullDir::High);
 
@@ -28,10 +30,10 @@ int main() {
         }
     };
 
-    pico::PullDir pull{pico::PullDir::Low};
+    (void)Flip;
+    (void)uart;
+
     while (true) {
         ::sleep_ms(blink_interval);
-        pull = Flip(pull);
-        blink.Pull(pull);
     }
 }

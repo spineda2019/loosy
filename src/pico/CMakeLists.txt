@@ -1,5 +1,6 @@
 add_library(uart_shell_pico STATIC
     GPIO.cpp
+    Uart.cpp
 )
 # uart_shell::pico is the alias
 add_library(uart_shell::pico ALIAS uart_shell_pico)

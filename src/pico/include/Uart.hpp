@@ -9,12 +9,35 @@
 #ifndef SRC_PICO_INCLUDE_UART_HPP_
 #define SRC_PICO_INCLUDE_UART_HPP_
 
+#include <hardware/uart.h>
+#include <pico/types.h>
+//
+#include <utility>
+//
 #include <GPIO.hpp>
 
 namespace pico {
+enum struct UartTxPin : ::uint {
+    GP0 = std::to_underlying(pico::Pin::Zero),
+    GP4 = std::to_underlying(pico::Pin::Four),
+    GP8 = std::to_underlying(pico::Pin::Eight),
+    GP12 = std::to_underlying(pico::Pin::Twelve),
+    GP16 = std::to_underlying(pico::Pin::Sixteen),
+};
+
+enum struct UartRxPin : ::uint {
+    GP1 = std::to_underlying(pico::Pin::One),
+    GP5 = std::to_underlying(pico::Pin::Five),
+    GP9 = std::to_underlying(pico::Pin::Nine),
+    GP13 = std::to_underlying(pico::Pin::Thirteen),
+    GP17 = std::to_underlying(pico::Pin::Seventeen),
+};
+
 struct Uart final {
-    GPIO<Direction::Out> tx;
-    GPIO<Direction::In> rx;
+    /// rx automatically computable
+    explicit Uart(UartTxPin, ::uint baud) noexcept;
+
+    ::uart_inst_t* uart;
 };
 
 static_assert(!std::is_trivially_constructible_v<Uart>);
