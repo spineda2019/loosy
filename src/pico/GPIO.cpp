@@ -6,21 +6,33 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "pico_hal/GPIO.hpp"
+#include "include/GPIO.hpp"
 
 #include <hardware/gpio.h>
 
 #include <type_traits>
 #include <utility>
 
-GPIO::GPIO(GPIO::Pin _pin, GPIO::Direction _dir) noexcept
-    : pin{_pin}, direction{_dir} {
-    static_assert(std::is_trivially_copy_constructible_v<GPIO::Pin>);
-    static_assert(std::is_trivially_copy_constructible_v<GPIO::Direction>);
+namespace pico {
+namespace detail {
+GPIOBase::GPIOBase(Pin _pin) noexcept : pin{_pin} {
+    static_assert(std::is_trivially_copy_constructible_v<decltype(pin)>);
     ::gpio_init(std::to_underlying(pin));
-    ::gpio_set_dir(std::to_underlying(pin), std::to_underlying(direction));
 }
 
-void GPIO::Pull(GPIO::PullDir pull) noexcept {
+void GPIOBase::Pull(PullDir pull) const noexcept {
     ::gpio_put(std::to_underlying(pin), std::to_underlying(pull));
 }
+}  // namespace detail
+
+template <>
+GPIO<Direction::Out>::GPIO(Pin _pin) noexcept : pico::detail::GPIOBase{_pin} {
+    ::gpio_set_dir(std::to_underlying(pin), std::to_underlying(Direction::Out));
+}
+
+template <>
+GPIO<Direction::In>::GPIO(Pin _pin) noexcept : pico::detail::GPIOBase{_pin} {
+    ::gpio_set_dir(std::to_underlying(pin), std::to_underlying(Direction::In));
+}
+
+}  // namespace pico
