@@ -41,7 +41,8 @@ struct Uart final {
 
     void WriteChar(char) const noexcept;
     void Write(std::string_view) const noexcept;
-    std::optional<char> ReadChar() const noexcept;
+    char ReadChar() const noexcept;
+    std::optional<char> TryReadChar() const noexcept;
 
     ::uart_inst_t* uart;
 };

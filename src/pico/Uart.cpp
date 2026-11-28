@@ -69,9 +69,12 @@ void Uart::Write(std::string_view str) const noexcept {
         this->WriteChar(c);
     }
 }
-std::optional<char> Uart::ReadChar() const noexcept {
+
+char Uart::ReadChar() const noexcept { return ::uart_getc(uart); }
+
+std::optional<char> Uart::TryReadChar() const noexcept {
     if (::uart_is_readable(uart)) {
-        return ::uart_getc(uart);
+        return this->ReadChar();
     } else {
         return std::nullopt;
     }

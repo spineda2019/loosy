@@ -6,10 +6,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include <pico/time.h>
-//
-#include <cstdint>
-//
 #include <GPIO.hpp>
 #include <Uart.hpp>
 
@@ -18,9 +14,6 @@ int main() {
 
     pico::GPIO<pico::Direction::Out> led{pico::Pin::OnBoardLED};
 
-    led.Pull(pico::PullDir::High);
-
-    constexpr ::uint32_t blink_interval{250};
     constexpr auto Flip = [](pico::PullDir dir) noexcept -> pico::PullDir {
         switch (dir) {
             case pico::PullDir::High:
@@ -30,10 +23,18 @@ int main() {
         }
     };
 
-    (void)Flip;
-    (void)uart;
+    uart.Write("Hello from pico uart\r\n");
+
+    auto pull{pico::PullDir::High};
 
     while (true) {
-        ::sleep_ms(blink_interval);
+        led.Pull(pull);
+
+        const char letter{uart.ReadChar()};
+        uart.Write("You sent: ");
+        uart.WriteChar(letter);
+        uart.Write("\r\n");
+
+        Flip(pull);
     }
 }
