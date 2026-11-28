@@ -1,0 +1,17 @@
+add_library(uart_shell_pico STATIC
+    GPIO.cpp
+)
+# uart_shell::pico is the alias
+add_library(uart_shell::pico ALIAS uart_shell_pico)
+
+target_include_directories(uart_shell_pico
+    PUBLIC  # exposes to consumers of this library
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(uart_shell_pico
+    PUBLIC  # Consumers of this library see that we link against pico_stdlib
+        pico_stdlib
+    PRIVATE  # Consumers of this library don't see this
+        uart_shell::options
+)
