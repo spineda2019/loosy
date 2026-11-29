@@ -10,7 +10,8 @@
 #include <Uart.hpp>
 
 int main() {
-    pico::Uart uart{pico::UartTxPin::GP0, 115200};
+    using Uart1 = pico::Uart<pico::UartBus::Uart1>;
+    const Uart1 uart{Uart1::UartTxPin::GP4, Uart1::UartRxPin::GP5, 115200};
 
     pico::GPIO<pico::Direction::Out> led{pico::Pin::OnBoardLED};
 
