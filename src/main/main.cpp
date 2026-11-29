@@ -35,6 +35,6 @@ int main() {
         uart.WriteChar(letter);
         uart.Write("\r\n");
 
-        Flip(pull);
+        pull = Flip(pull);
     }
 }
