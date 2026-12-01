@@ -11,6 +11,7 @@
 
 #include <pico/types.h>
 //
+#include <optional>
 #include <type_traits>
 
 namespace pico {
@@ -52,11 +53,20 @@ enum struct PullDir : bool {
 
 namespace detail {
 struct GPIOBase {
-    Pin pin;
+ private:
+    GPIOBase(GPIOBase const&) = delete ("Move only type");
+    void operator=(GPIOBase const&) = delete ("Move only type");
 
-    void Pull(PullDir) const noexcept;
-
+ protected:
     explicit GPIOBase(Pin) noexcept;
+
+    GPIOBase(GPIOBase&&) noexcept = default;
+    GPIOBase& operator=(GPIOBase&&) noexcept = default;
+    // Compiler generated: keeps trivial destructability if we don't define it
+    // ouselves ~GPIOBase() noexcept = default;;
+
+ protected:
+    std::optional<Pin> pin;
 };
 
 static_assert(!std::is_trivially_constructible_v<GPIOBase>);
@@ -72,8 +82,21 @@ enum struct Direction : bool {
 
 template <Direction dir>
 struct GPIO final : public pico::detail::GPIOBase {
+    static_assert(false, "Use of unspecialized type");
+};
+
+template <>
+struct GPIO<Direction::Out> final : public pico::detail::GPIOBase {
     explicit GPIO(Pin) noexcept;
     explicit GPIO() noexcept = delete ("You must construct with a known Pin");
+    void Pull(PullDir) const noexcept;
+};
+
+template <>
+struct GPIO<Direction::In> final : public pico::detail::GPIOBase {
+    explicit GPIO(Pin) noexcept;
+    explicit GPIO() noexcept = delete ("You must construct with a known Pin");
+    std::optional<PullDir> Get() const noexcept;
 };
 
 static_assert(!std::is_trivially_constructible_v<GPIO<Direction::In>>);

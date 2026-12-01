@@ -28,14 +28,15 @@ struct UartBase {
     char ReadChar() const noexcept;
     std::optional<char> TryReadChar() const noexcept;
 
-    ::uart_inst_t* uart;
-
  protected:
     /// I don't like having to have the common ctor use uint, as this erases the
     /// pin invariants enforced by the constrained enums in the specialized UART
     /// types. This is protected to really nail in we only use this internally
     explicit UartBase(::uart_inst_t* _uart, ::uint tx_pin, ::uint rx_pin,
                       ::uint baud) noexcept;
+
+ private:
+    ::uart_inst_t* uart;
 };
 }  // namespace detail
 
