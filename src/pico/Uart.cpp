@@ -14,34 +14,40 @@
 #include <pico/types.h>
 
 #include <string_view>
+#include <utility>
 
 namespace pico {
 
-namespace detail {
-UartBase::UartBase(::uart_inst_t* _uart, ::uint tx_pin, ::uint rx_pin,
-                   ::uint baud) noexcept
-    : uart{_uart} {
+Uart::Uart(Uart::Pins<pico::pins::UartBus::Uart0> pins, ::uint baud) noexcept
+    : uart{uart0} {
     ::uart_init(uart, baud);
-    ::gpio_set_function(tx_pin, ::GPIO_FUNC_UART);
-    ::gpio_set_function(rx_pin, ::GPIO_FUNC_UART);
+    ::gpio_set_function(std::to_underlying(pins.tx), ::GPIO_FUNC_UART);
+    ::gpio_set_function(std::to_underlying(pins.rx), ::GPIO_FUNC_UART);
 }
 
-void UartBase::WriteChar(char c) const noexcept { ::uart_putc(uart, c); }
-void UartBase::Write(std::string_view str) const noexcept {
+Uart::Uart(Uart::Pins<pico::pins::UartBus::Uart1> pins, ::uint baud) noexcept
+    : uart{uart0} {
+    ::uart_init(uart, baud);
+    ::gpio_set_function(std::to_underlying(pins.tx), ::GPIO_FUNC_UART);
+    ::gpio_set_function(std::to_underlying(pins.rx), ::GPIO_FUNC_UART);
+}
+
+void Uart::WriteChar(char c) const noexcept { ::uart_putc(uart, c); }
+
+void Uart::Write(std::string_view str) const noexcept {
     for (const auto c : str) {
         this->WriteChar(c);
     }
 }
 
-char UartBase::ReadChar() const noexcept { return ::uart_getc(uart); }
+char Uart::ReadChar() const noexcept { return ::uart_getc(uart); }
 
-std::optional<char> UartBase::TryReadChar() const noexcept {
+std::optional<char> Uart::TryReadChar() const noexcept {
     if (::uart_is_readable(uart)) {
         return this->ReadChar();
     } else {
         return std::nullopt;
     }
 }
-}  // namespace detail
 
 }  // namespace pico

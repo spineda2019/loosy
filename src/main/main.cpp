@@ -7,11 +7,19 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #include <GPIO.hpp>
+#include <Pin.hpp>
 #include <Uart.hpp>
 
 int main() {
-    using Uart1 = pico::Uart<pico::UartBus::Uart1>;
-    const Uart1 uart{Uart1::UartTxPin::GP4, Uart1::UartRxPin::GP5, 115200};
+    constexpr auto uart_bus{pico::pins::UartBus::Uart1};
+    using Bus = pico::pins::UartPin<uart_bus>;
+    using UartPins = pico::Uart::Pins<uart_bus>;
+
+    const pico::Uart uart{UartPins{
+                              .tx = Bus::Tx::GP4,
+                              .rx = Bus::Rx::GP5,
+                          },
+                          115200};
 
     pico::GPIO<pico::Direction::Out> led{pico::Pin::OnBoardLED};
 
