@@ -25,6 +25,8 @@ enum struct Direction : bool {
     In = false,
 };
 
+/// Represents a copyable object that controls a GPIO that is either an input,
+/// or output, but never both at the same time.
 template <Direction dir>
 struct GPIO {
     void Pull(PullDir) const noexcept
