@@ -28,12 +28,13 @@ enum struct Direction : bool {
 /// Represents an object that controls a GPIO that is either an input,
 /// or output, but never both at the same time.
 ///
-/// An object of this time may not change owners, not be copied. Such cases
+/// An object of this type may not change owners, nor be copied. Such cases
 /// shouldn't be needed many times, if at all, in a pi pico setting anyhow.
 template <Direction dir>
-struct GPIO {
+struct GPIO final {
     void Pull(PullDir) const noexcept
         requires(dir == Direction::Out);
+    [[nodiscard]]
     PullDir Get() const noexcept
         requires(dir == Direction::In);
 
@@ -55,6 +56,15 @@ struct GPIO {
  private:
     static inline constexpr Direction dir_{dir};
 };
+
+template <>
+GPIO<Direction::Out>::GPIO(pins::GpioPin) noexcept;
+template <>
+GPIO<Direction::In>::GPIO(pins::GpioPin) noexcept;
+template <>
+void GPIO<Direction::Out>::Pull(PullDir) const noexcept;
+template <>
+PullDir GPIO<Direction::In>::Get() const noexcept;
 
 static_assert(!std::is_trivially_constructible_v<GPIO<Direction::In>>);
 static_assert(std::is_trivially_destructible_v<GPIO<Direction::In>>);
