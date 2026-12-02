@@ -21,7 +21,7 @@ int main() {
                           },
                           115200};
 
-    pico::GPIO<pico::Direction::Out> led{pico::Pin::OnBoardLED};
+    pico::GPIO<pico::Direction::Out> led{pico::pins::GpioPin::OnBoardLED};
 
     constexpr auto Flip = [](pico::PullDir dir) noexcept -> pico::PullDir {
         switch (dir) {
