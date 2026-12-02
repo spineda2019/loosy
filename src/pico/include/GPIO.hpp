@@ -9,7 +9,6 @@
 #ifndef SRC_PICO_INCLUDE_GPIO_HPP_
 #define SRC_PICO_INCLUDE_GPIO_HPP_
 
-#include <optional>
 #include <type_traits>
 //
 #include "Pin.hpp"
@@ -30,13 +29,13 @@ template <Direction dir>
 struct GPIO {
     void Pull(PullDir) const noexcept
         requires(dir == Direction::Out);
-    std::optional<PullDir> Get() const noexcept
+    PullDir Get() const noexcept
         requires(dir == Direction::In);
 
     explicit GPIO(pico::pins::GpioPin) noexcept;
 
  private:
-    std::optional<pico::pins::GpioPin> pin;
+    pico::pins::GpioPin pin;
 
     // statics
  private:

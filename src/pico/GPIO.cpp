@@ -8,7 +8,6 @@
 
 #include <hardware/gpio.h>
 //
-#include <optional>
 #include <utility>
 //
 #include "include/GPIO.hpp"
@@ -29,19 +28,12 @@ GPIO<Direction::In>::GPIO(pico::pins::GpioPin _pin) noexcept : pin{_pin} {
 
 template <>
 void GPIO<Direction::Out>::Pull(PullDir pull) const noexcept {
-    if (pin.has_value()) {
-        ::gpio_put(std::to_underlying(pin.value()), std::to_underlying(pull));
-    }
+    ::gpio_put(std::to_underlying(pin), std::to_underlying(pull));
 }
 
 template <>
-std::optional<PullDir> GPIO<Direction::In>::Get() const noexcept {
-    if (pin.has_value()) {
-        return static_cast<PullDir>(
-            ::gpio_get(std::to_underlying(pin.value())));
-    } else {
-        return std::nullopt;
-    }
+PullDir GPIO<Direction::In>::Get() const noexcept {
+    return static_cast<PullDir>(::gpio_get(std::to_underlying(pin)));
 }
 
 }  // namespace pico
