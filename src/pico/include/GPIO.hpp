@@ -25,8 +25,11 @@ enum struct Direction : bool {
     In = false,
 };
 
-/// Represents a copyable object that controls a GPIO that is either an input,
+/// Represents an object that controls a GPIO that is either an input,
 /// or output, but never both at the same time.
+///
+/// An object of this time may not change owners, not be copied. Such cases
+/// shouldn't be needed many times, if at all, in a pi pico setting anyhow.
 template <Direction dir>
 struct GPIO {
     void Pull(PullDir) const noexcept
@@ -35,6 +38,15 @@ struct GPIO {
         requires(dir == Direction::In);
 
     explicit GPIO(pico::pins::GpioPin) noexcept;
+
+    // Rule of 5-ish
+ public:
+    GPIO(GPIO const&) = delete ("A GPIO resource may not be shared");
+    GPIO(GPIO&&) = delete ("A GPIO's owner may not change during runtime");
+    GPIO& operator=(GPIO const&) = delete ("A GPIO resource may not be shared");
+    GPIO& operator=(GPIO&&) =
+        delete ("A GPIO's owner may not change during runtime");
+    // ~GPIO remains compiler-defined to keep trivial destructibility
 
  private:
     pico::pins::GpioPin pin;
