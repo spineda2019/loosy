@@ -76,7 +76,9 @@ struct WifiConnectionInternals<true>::ServerClientImpl final {
         std::unique_ptr<::tcp_pcb, decltype([](::tcp_pcb* ptr) noexcept {
                             if (ptr) {
                                 // this internally frees the memory
-                                (void)::tcp_close(ptr);
+                                if (::tcp_close(ptr) != ERR_OK) {
+                                    ::tcp_abort(ptr);
+                                }
                             }
                         })>;
 
