@@ -102,10 +102,10 @@ std::optional<WifiConnection> CreateConnection(
                     cred.ssid, cred.password,
                     anon_wifi_connection::RawAuthInt(auth_type),
                     timeout.value())) {
+                return std::nullopt;
+            } else {
                 constexpr WifiConnection::PreConnectionTag pre_connection{};
                 return std::make_optional<WifiConnection>(pre_connection);
-            } else {
-                return std::nullopt;
             }
         } else {
             // blocks until connection
