@@ -6,6 +6,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#include <pico/time.h>
+
+#include <cstdint>
+#include <optional>
 #include <picopp/GPIO.hpp>
 #include <picopp/Pin.hpp>
 #include <picopp/Uart.hpp>
@@ -21,6 +25,7 @@ constexpr const char* password{WIFI_PASSWD};
 }  // anonymous namespace
 
 int main() {
+    /*
     constexpr auto uart_bus{pico::pins::UartBus::Uart1};
     using UartPin = pico::pins::UartPin<uart_bus>;
     using TxRx = pico::comm::Uart::TxRx<uart_bus>;
@@ -30,8 +35,11 @@ int main() {
                                     .rx = UartPin::Rx::GP5,
                                 },
                                 115200};
+                                */
 
-    pico::GPIO<pico::Direction::Out> led{pico::pins::GpioPin::OnBoardLED};
+    pico::GPIO<pico::Direction::Out> status_led{pico::pins::GpioPin::One};
+
+    status_led.Pull(pico::PullDir::High);
 
     constexpr auto Flip = [](pico::PullDir dir) noexcept -> pico::PullDir {
         switch (dir) {
@@ -42,18 +50,33 @@ int main() {
         }
     };
 
-    uart.Write("Hello from pico uart\r\n");
-
+#if 0
+    const std::optional<pico::net::WifiConnection> wifi_con{std::nullopt};
+#else
+    const std::optional<pico::net::WifiConnection> wifi_con{
+        pico::net::CreateConnection(pico::net::WifiMode::Station,  //
+                                    std::make_optional< ::uint32_t>(100),
+                                    pico::net::WifiCredentials{
+                                        .ssid = anon_main::wifi::ssid,
+                                        .password = anon_main::wifi::password,
+                                    },
+                                    pico::net::WifiAuthType::Wpa2AesPsk)};
+#endif
     auto pull{pico::PullDir::High};
+    const ::uint32_t sleep_duration =
+        [](bool conn_success) noexcept -> ::uint32_t {
+        if (conn_success) {
+            return 2'000;
+        } else {
+            return 200;
+        }
+    }(wifi_con.has_value());
 
     while (true) {
-        led.Pull(pull);
-
-        const char letter{uart.ReadChar()};
-        uart.Write("You sent: ");
-        uart.WriteChar(letter);
-        uart.Write("\r\n");
+        status_led.Pull(pull);
 
         pull = Flip(pull);
+
+        ::sleep_ms(sleep_duration);
     }
 }
