@@ -22,14 +22,14 @@ constexpr const char* password{WIFI_PASSWD};
 
 int main() {
     constexpr auto uart_bus{pico::pins::UartBus::Uart1};
-    using Bus = pico::pins::UartPin<uart_bus>;
-    using UartPins = pico::Uart::Pins<uart_bus>;
+    using UartPin = pico::pins::UartPin<uart_bus>;
+    using TxRx = pico::comm::Uart::TxRx<uart_bus>;
 
-    const pico::Uart uart{UartPins{
-                              .tx = Bus::Tx::GP4,
-                              .rx = Bus::Rx::GP5,
-                          },
-                          115200};
+    const pico::comm::Uart uart{TxRx{
+                                    .tx = UartPin::Tx::GP4,
+                                    .rx = UartPin::Rx::GP5,
+                                },
+                                115200};
 
     pico::GPIO<pico::Direction::Out> led{pico::pins::GpioPin::OnBoardLED};
 

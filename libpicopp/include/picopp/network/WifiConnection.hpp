@@ -74,7 +74,7 @@ class WifiConnectionInternals<true> final {
 }  // namespace detail
 
 /// Intended to be publicly used
-using WifiConnection = detail::WifiConnectionInternals<true>;
+using WifiConnection = pico::net::detail::WifiConnectionInternals<true>;
 
 std::optional<WifiConnection> CreateConnection(
     WifiMode, std::optional<::uint32_t> timeout, WifiCredentials,
