@@ -50,18 +50,18 @@ int main() {
         }
     };
 
-#if 0
-    const std::optional<pico::net::WifiConnection> wifi_con{std::nullopt};
-#else
     const std::optional<pico::net::WifiConnection> wifi_con{
-        pico::net::CreateConnection(pico::net::WifiMode::Station,  //
-                                    std::make_optional< ::uint32_t>(100),
-                                    pico::net::WifiCredentials{
-                                        .ssid = anon_main::wifi::ssid,
-                                        .password = anon_main::wifi::password,
-                                    },
-                                    pico::net::WifiAuthType::Wpa2AesPsk)};
-#endif
+        pico::net::WifiConnection::Create({
+            .cred{
+                .ssid = anon_main::wifi::ssid,
+                .password = anon_main::wifi::password,
+            },
+            .timeout{100},
+            .tcp_port = 42420,
+            .mode = pico::net::WifiMode::Station,
+            .auth = pico::net::WifiAuthType::Wpa2AesPsk,
+        })};
+
     auto pull{pico::PullDir::High};
     const ::uint32_t sleep_duration =
         [](bool conn_success) noexcept -> ::uint32_t {

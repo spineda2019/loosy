@@ -9,7 +9,10 @@
 #ifndef LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
 #define LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 namespace pico::net {
@@ -46,39 +49,58 @@ struct WifiCredentials final {
     char const* password;
 };
 
+struct WifiConfig final {
+    WifiCredentials cred;
+    std::optional<::uint16_t> timeout;
+    ::uint16_t tcp_port;
+    WifiMode mode;
+    WifiAuthType auth;
+};
+
 namespace detail {
 template <>
 class WifiConnectionInternals<true> final {
+    // types
  public:
     struct PreConnectionTag final {};
+    static inline constexpr std::size_t buf_size{
+#ifdef TCP_BUF_SIZE
+        TCP_BUF_SIZE
+#else
+        2048
+#endif
+    };
+    using Buffer = std::array<::uint8_t, buf_size>;
 
+    // [special] member functions
  public:
-    explicit WifiConnectionInternals(WifiCredentials, WifiAuthType) noexcept;
-    explicit WifiConnectionInternals(PreConnectionTag) noexcept;
-
-    WifiConnectionInternals() =
-        delete ("A Wifi connection may not be default constructed");
-    WifiConnectionInternals(WifiConnectionInternals&&) =
-        delete ("Wifi ownership cannot be shared or copied");
+    ~WifiConnectionInternals() noexcept;
+    WifiConnectionInternals(WifiConnectionInternals&&) noexcept;
+    WifiConnectionInternals& operator=(WifiConnectionInternals&&) noexcept;
     WifiConnectionInternals(WifiConnectionInternals const&) =
-        delete ("Wifi ownership cannot be shared or copied");
-    WifiConnectionInternals& operator=(WifiConnectionInternals&&) =
-        delete ("Wifi ownership cannot be shared or copied");
+        delete ("Wifi ownership cannot be copied");
     WifiConnectionInternals& operator=(WifiConnectionInternals const&) =
-        delete ("Wifi ownership cannot be shared or copied");
-    ~WifiConnectionInternals() noexcept = default;
+        delete ("Wifi ownership cannot be copied");
 
+    static std::optional<WifiConnectionInternals> Create(WifiConfig) noexcept;
+
+    // types
  private:
-    // TODO(SEP)
+    struct ServerClientImpl;
+
+    // [special] member functions
+ private:
+    explicit WifiConnectionInternals(::uint16_t tcp_port) noexcept;
+
+    // members
+ private:
+    Buffer buf_;
+    std::unique_ptr<ServerClientImpl> server_client_;
 };
 }  // namespace detail
 
 /// Intended to be publicly used
 using WifiConnection = pico::net::detail::WifiConnectionInternals<true>;
-
-std::optional<WifiConnection> CreateConnection(
-    WifiMode, std::optional<::uint32_t> timeout, WifiCredentials,
-    WifiAuthType) noexcept;
 #endif
 }  // namespace pico::net
 

@@ -8,10 +8,15 @@
 
 #include <cyw43.h>
 #include <cyw43_ll.h>
+#include <lwip/err.h>
+#include <lwip/ip_addr.h>
+#include <lwip/tcp.h>
 #include <pico/cyw43_arch.h>
 //
 #include <cstdint>
+#include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <utility>
 //
@@ -61,20 +66,66 @@ static_assert(anon_wifi_connection::pico_w_target,
 
 namespace pico::net {
 namespace detail {
+
+struct WifiConnectionInternals<true>::ServerClientImpl final {
+    using TcpHandle =
+        std::unique_ptr<::tcp_pcb, decltype([](::tcp_pcb* ptr) noexcept {
+                            if (ptr) {
+                                (void)::tcp_close(ptr);
+                            }
+                            delete ptr;
+                        })>;
+
+    TcpHandle server_backing;
+    TcpHandle server;
+    TcpHandle client;
+};
+
+WifiConnectionInternals<true>::~WifiConnectionInternals() noexcept = default;
 WifiConnectionInternals<true>::WifiConnectionInternals(
-    WifiCredentials cred, WifiAuthType wifi_auth_type) noexcept {
-    ::cyw43_arch_wifi_connect_blocking(
-        cred.ssid, cred.password,
-        anon_wifi_connection::RawAuthInt(wifi_auth_type));
-}
+    WifiConnectionInternals&&) noexcept = default;
+WifiConnectionInternals<true>& WifiConnectionInternals<true>::operator=(
+    WifiConnectionInternals&&) noexcept = default;
 
 WifiConnectionInternals<true>::WifiConnectionInternals(
-    WifiConnection::PreConnectionTag) noexcept {}
-}  // namespace detail
+    ::uint16_t tcp_port) noexcept
+    : buf_{},
+      server_client_{[](::uint16_t port) noexcept
+                         -> std::unique_ptr<
+                             WifiConnectionInternals<true>::ServerClientImpl> {
+          using ServerClient = WifiConnectionInternals<true>::ServerClientImpl;
+          std::unique_ptr<ServerClient> server_client{new (std::nothrow)
+                                                          ServerClient};
+          if (!server_client) {
+              return nullptr;
+          }
 
-std::optional<WifiConnection> CreateConnection(
-    WifiMode mode, std::optional<::uint32_t> timeout, WifiCredentials cred,
-    WifiAuthType auth_type) noexcept {
+          server_client->server_backing =
+              ServerClient::TcpHandle{::tcp_new_ip_type(IPADDR_TYPE_ANY)};
+
+          if (!server_client->server_backing) {
+              return nullptr;
+          }
+
+          if (::tcp_bind(server_client->server_backing.get(), NULL, port)) {
+              return nullptr;
+          }
+
+          server_client->server =
+              ServerClient::TcpHandle{::tcp_listen_with_backlog(
+                  server_client->server_backing.get(), 1)};
+          if (!server_client->server) {
+              return nullptr;
+          }
+
+          ::tcp_arg(server_client->server.get(), server_client.get());
+
+          // should invoke move ctor/assignment
+          return server_client;
+      }(tcp_port)} {}
+
+std::optional<WifiConnection> WifiConnectionInternals<true>::Create(
+    WifiConfig config) noexcept {
     static std::once_flag init_flag{};
     static bool success{};
     constexpr auto init = [](WifiMode wifi_mode, bool& rc) noexcept -> void {
@@ -94,30 +145,40 @@ std::optional<WifiConnection> CreateConnection(
             }
         }
     };
-    std::call_once(init_flag, init, mode, success);
+    std::call_once(init_flag, init, config.mode, success);
 
     if (success) [[likely]] {
-        if (timeout.has_value()) {
+        WifiConnection conn{config.tcp_port};
+
+        if (config.timeout.has_value()) {
             if (::cyw43_arch_wifi_connect_timeout_ms(
-                    cred.ssid, cred.password,
-                    anon_wifi_connection::RawAuthInt(auth_type),
-                    timeout.value())) {
+                    config.cred.ssid,      //
+                    config.cred.password,  //
+                    anon_wifi_connection::RawAuthInt(config.auth),
+                    config.timeout.value())) {
                 return std::nullopt;
             } else {
-                constexpr WifiConnection::PreConnectionTag pre_connection{};
-                return std::make_optional<WifiConnection>(pre_connection);
+                return conn;
             }
         } else {
             // blocks until connection
             // Copy elision (URVO) should be guaranteed here, and avoid the
             // copy or move ctors. Those are deleted so this will fail to
             // compile if that expected behavior breaks
-            return std::make_optional<WifiConnection>(cred, auth_type);
+            if (::cyw43_arch_wifi_connect_blocking(
+                    config.cred.ssid,      //
+                    config.cred.password,  //
+                    anon_wifi_connection::RawAuthInt(config.auth))) {
+                return std::nullopt;
+            } else {
+                return conn;
+            }
         }
     } else {
         return std::nullopt;
     }
 }
+}  // namespace detail
 
 }  // namespace pico::net
 namespace pico::net::detail {}  // namespace pico::net::detail
