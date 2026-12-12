@@ -68,15 +68,18 @@ namespace pico::net {
 namespace detail {
 
 struct WifiConnectionInternals<true>::ServerClientImpl final {
+    /// Wrap an lwip Protocol Control Block (pcb).
+    ///
+    /// This is lwIP’s struct that holds the state for one TCP endpoint
+    /// (addresses, ports, state machine, callbacks, buffers, etc.)
     using TcpHandle =
         std::unique_ptr<::tcp_pcb, decltype([](::tcp_pcb* ptr) noexcept {
                             if (ptr) {
+                                // this internally frees the memory
                                 (void)::tcp_close(ptr);
                             }
-                            delete ptr;
                         })>;
 
-    TcpHandle server_backing;
     TcpHandle server;
     TcpHandle client;
 };
@@ -100,22 +103,29 @@ WifiConnectionInternals<true>::WifiConnectionInternals(
               return nullptr;
           }
 
-          server_client->server_backing =
-              ServerClient::TcpHandle{::tcp_new_ip_type(IPADDR_TYPE_ANY)};
+          {
+              // tmp scope for server_backing intermediate value
+              ServerClient::TcpHandle server_backing{
+                  ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
 
-          if (!server_client->server_backing) {
-              return nullptr;
-          }
+              if (!server_backing) {
+                  return nullptr;
+              }
 
-          if (::tcp_bind(server_client->server_backing.get(), NULL, port)) {
-              return nullptr;
-          }
+              if (::tcp_bind(server_backing.get(), NULL, port)) {
+                  return nullptr;
+              }
 
-          server_client->server =
-              ServerClient::TcpHandle{::tcp_listen_with_backlog(
-                  server_client->server_backing.get(), 1)};
-          if (!server_client->server) {
-              return nullptr;
+              server_client->server =
+                  ServerClient::TcpHandle{::tcp_listen(server_backing.get())};
+              if (server_client->server) {
+                  // when tcp_listen succeeds, it internall frees what we gave
+                  // it, which is terrible for C++ ownership semantics, but
+                  // that's how C APIs be sometimes
+                  std::ignore = server_backing.release();
+              } else {
+                  return nullptr;
+              }
           }
 
           ::tcp_arg(server_client->server.get(), server_client.get());
