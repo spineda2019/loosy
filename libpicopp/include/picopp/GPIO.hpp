@@ -6,8 +6,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef SRC_PICO_INCLUDE_GPIO_HPP_
-#define SRC_PICO_INCLUDE_GPIO_HPP_
+#ifndef LIBPICOPP_INCLUDE_PICOPP_GPIO_HPP_
+#define LIBPICOPP_INCLUDE_PICOPP_GPIO_HPP_
 
 #include <type_traits>
 //
@@ -73,4 +73,4 @@ static_assert(!std::is_trivially_constructible_v<GPIO<Direction::Out>>);
 static_assert(std::is_trivially_destructible_v<GPIO<Direction::Out>>);
 }  // namespace pico
 
-#endif  // SRC_PICO_INCLUDE_GPIO_HPP_
+#endif  // LIBPICOPP_INCLUDE_PICOPP_GPIO_HPP_

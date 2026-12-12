@@ -1,6 +1,6 @@
 add_library(uart_shell_pico STATIC
-    GPIO.cpp
-    Uart.cpp
+    src/GPIO.cpp
+    src/Uart.cpp
 )
 # uart_shell::pico is the alias
 add_library(uart_shell::pico ALIAS uart_shell_pico)
@@ -23,5 +23,5 @@ if(DEFINED PICO_BOARD AND "${PICO_BOARD}" STREQUAL "pico_w")
         "PICOPP_PICO_W")
     target_sources(uart_shell_pico
         PRIVATE
-        "WifiConnection.cpp")
+        "src/WifiConnection.cpp")
 endif()

@@ -6,7 +6,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "picopp/network/WifiConnection.hpp"
+#include <picopp/network/WifiConnection.hpp>
 
 namespace {
 namespace anon_wifi_connection {

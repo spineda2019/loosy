@@ -6,8 +6,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef SRC_PICO_INCLUDE_PIN_HPP_
-#define SRC_PICO_INCLUDE_PIN_HPP_
+#ifndef LIBPICOPP_INCLUDE_PICOPP_PIN_HPP_
+#define LIBPICOPP_INCLUDE_PICOPP_PIN_HPP_
 
 #include <pico/types.h>
 
@@ -91,4 +91,4 @@ struct UartPin<UartBus::Uart1> final {
 }  // namespace pins
 }  // namespace pico
 
-#endif  // SRC_PICO_INCLUDE_PIN_HPP_
+#endif  // LIBPICOPP_INCLUDE_PICOPP_PIN_HPP_

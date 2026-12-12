@@ -6,15 +6,15 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "picopp/Uart.hpp"
-
 #include <hardware/gpio.h>
 #include <hardware/structs/io_bank0.h>
 #include <hardware/uart.h>
 #include <pico/types.h>
-
+//
 #include <string_view>
 #include <utility>
+//
+#include <picopp/Uart.hpp>
 
 namespace pico {
 

@@ -6,8 +6,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef SRC_PICO_INCLUDE_PICO_NETWORK_WIFICONNECTION_HPP_
-#define SRC_PICO_INCLUDE_PICO_NETWORK_WIFICONNECTION_HPP_
+#ifndef LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
+#define LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
 
 namespace pico::net {
 namespace detail {
@@ -33,4 +33,4 @@ using WifiConnection = detail::WifiConnectionInternals<true>;
 #endif
 }  // namespace pico::net
 
-#endif  // SRC_PICO_INCLUDE_PICO_NETWORK_WIFICONNECTION_HPP_
+#endif  // LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
