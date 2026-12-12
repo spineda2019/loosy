@@ -9,6 +9,9 @@
 #ifndef LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
 #define LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
 
+#include <cstdint>
+#include <optional>
+
 namespace pico::net {
 namespace detail {
 
@@ -23,13 +26,59 @@ class WifiConnectionInternals final {
 }  // namespace detail
 
 #ifdef PICOPP_PICO_W
+
+enum struct WifiAuthType : unsigned char {
+    Open,
+    Wpa2AesPsk,
+    Wpa2MixedPsk,
+    Wpa3SaeAesPsk,
+    Wpa3Wpa2AesPsk,
+    WpaTkipPsk,
+};
+
+enum struct WifiMode : bool {
+    Station,
+    AccessPoint,
+};
+
+struct WifiCredentials final {
+    char const* ssid;
+    char const* password;
+};
+
 namespace detail {
 template <>
-class WifiConnectionInternals<true> final {};
+class WifiConnectionInternals<true> final {
+ public:
+    struct PreConnectionTag final {};
+
+ public:
+    explicit WifiConnectionInternals(WifiCredentials, WifiAuthType) noexcept;
+    explicit WifiConnectionInternals(PreConnectionTag) noexcept;
+
+    WifiConnectionInternals() =
+        delete ("A Wifi connection may not be default constructed");
+    WifiConnectionInternals(WifiConnectionInternals&&) =
+        delete ("Wifi ownership cannot be shared or copied");
+    WifiConnectionInternals(WifiConnectionInternals const&) =
+        delete ("Wifi ownership cannot be shared or copied");
+    WifiConnectionInternals& operator=(WifiConnectionInternals&&) =
+        delete ("Wifi ownership cannot be shared or copied");
+    WifiConnectionInternals& operator=(WifiConnectionInternals const&) =
+        delete ("Wifi ownership cannot be shared or copied");
+    ~WifiConnectionInternals() noexcept = default;
+
+ private:
+    // TODO(SEP)
+};
 }  // namespace detail
 
 /// Intended to be publicly used
 using WifiConnection = detail::WifiConnectionInternals<true>;
+
+std::optional<WifiConnection> CreateConnection(
+    WifiMode, std::optional<::uint32_t> timeout, WifiCredentials,
+    WifiAuthType) noexcept;
 #endif
 }  // namespace pico::net
 
