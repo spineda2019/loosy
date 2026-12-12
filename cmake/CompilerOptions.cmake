@@ -12,10 +12,10 @@ add_library(uart_shell_options INTERFACE)
 target_compile_options(uart_shell_options INTERFACE
     -Wall
     -Wextra
-    # SDK build fails if we enable pedantic
-    # -Wpedantic
     -Wshadow
-    -Wconversion
     -Werror
+    # SDK build fails if we enable these, even if I want to
+    # -Wpedantic
+    # -Wconversion
 )
 add_library(uart_shell::options ALIAS uart_shell_options)

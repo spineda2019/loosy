@@ -8,6 +8,8 @@ add_library(uart_shell::pico ALIAS uart_shell_pico)
 target_include_directories(uart_shell_pico
     PUBLIC  # exposes to consumers of this library
     ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party_headers
 )
 
 target_link_libraries(uart_shell_pico
@@ -24,4 +26,8 @@ if(DEFINED PICO_BOARD AND "${PICO_BOARD}" STREQUAL "pico_w")
     target_sources(uart_shell_pico
         PRIVATE
         "src/WifiConnection.cpp")
+    target_link_libraries(uart_shell_pico
+        PUBLIC  # Consumers of this library see that we link against this
+            pico_cyw43_arch_lwip_threadsafe_background
+    )
 endif()
