@@ -6,7 +6,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "include/Uart.hpp"
+#include "picopp/Uart.hpp"
 
 #include <hardware/gpio.h>
 #include <hardware/structs/io_bank0.h>

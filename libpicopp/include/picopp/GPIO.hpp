@@ -64,6 +64,7 @@ GPIO<Direction::In>::GPIO(pins::GpioPin) noexcept;
 template <>
 void GPIO<Direction::Out>::Pull(PullDir) const noexcept;
 template <>
+[[nodiscard]]
 PullDir GPIO<Direction::In>::Get() const noexcept;
 
 static_assert(!std::is_trivially_constructible_v<GPIO<Direction::In>>);

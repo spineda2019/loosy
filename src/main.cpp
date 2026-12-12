@@ -6,9 +6,19 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include <GPIO.hpp>
-#include <Pin.hpp>
-#include <Uart.hpp>
+#include <picopp/GPIO.hpp>
+#include <picopp/Pin.hpp>
+#include <picopp/Uart.hpp>
+#include <picopp/network/WifiConnection.hpp>
+
+namespace {
+namespace anon_main {
+namespace wifi {
+constexpr const char* ssid{WIFI_SSID};
+constexpr const char* password{WIFI_PASSWD};
+}  // namespace wifi
+}  // namespace anon_main
+}  // anonymous namespace
 
 int main() {
     constexpr auto uart_bus{pico::pins::UartBus::Uart1};

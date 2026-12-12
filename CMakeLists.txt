@@ -7,11 +7,15 @@ if(UART_SHELL_BUILD_FIRMWARE AND UART_SHELL_BUILD_TESTS)
     message(FATAL_ERROR "Cannot simultaneously configure Pico firmware and host tests.")
 endif()
 
+# This project uses wifi
+set(PICO_BOARD "pico_w")
+
 if(UART_SHELL_BUILD_FIRMWARE)
     if(NOT DEFINED ENV{PICO_SDK_PATH})
         message(FATAL_ERROR "PICO_SDK_PATH is not set")
+    else()
+        include("$ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake")
     endif()
-    include("$ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake")
 endif()
 
 project(uart_shell LANGUAGES C CXX ASM)
@@ -29,10 +33,16 @@ endif()
 
 include(cmake/CompilerOptions.cmake)
 
-add_subdirectory(src)
+# Platform-independent static libraries (built on both host and Pico)
+add_subdirectory(libshell)
+
+# Target-specific static libraries and firmware executable
+if(UART_SHELL_BUILD_FIRMWARE)
+    add_subdirectory(libpicopp)
+    add_subdirectory(src)
+endif()
 
 if(UART_SHELL_BUILD_TESTS)
     include(CTest)
     enable_testing()
-    add_subdirectory(test)
 endif()

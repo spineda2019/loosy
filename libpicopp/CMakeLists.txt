@@ -16,3 +16,12 @@ target_link_libraries(uart_shell_pico
     PRIVATE  # Consumers of this library don't see this
         uart_shell::options
 )
+
+if(DEFINED PICO_BOARD AND "${PICO_BOARD}" STREQUAL "pico_w")
+    target_compile_definitions(uart_shell_pico
+        PUBLIC # makes macro defined in header too
+        "PICOPP_PICO_W")
+    target_sources(uart_shell_pico
+        PRIVATE
+        "WifiConnection.cpp")
+endif()

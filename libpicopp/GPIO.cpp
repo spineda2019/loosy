@@ -10,8 +10,8 @@
 //
 #include <utility>
 //
-#include "include/GPIO.hpp"
-#include "include/Pin.hpp"
+#include "include/picopp/GPIO.hpp"
+#include "include/picopp/Pin.hpp"
 
 namespace pico {
 template <>

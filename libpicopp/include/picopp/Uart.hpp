@@ -16,8 +16,8 @@
 #include <string_view>
 #include <type_traits>
 //
-#include <GPIO.hpp>
-#include <Pin.hpp>
+#include <picopp/GPIO.hpp>  // TODO(SEP): put in folder
+#include <picopp/Pin.hpp>   // TODO(SEP): put in folder
 
 namespace pico {
 
