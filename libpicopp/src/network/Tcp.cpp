@@ -89,6 +89,12 @@ struct TcpServerInternals<true>::ServerClientImpl final {
 
 struct TcpServerInternals<true>::PrivateAccesor final {
     using Self = TcpServerInternals<true>;
+    using DataHandle =
+        std::unique_ptr<::pbuf, decltype([](::pbuf* ptr) noexcept {
+                            if (ptr) {
+                                std::ignore = ::pbuf_free(ptr);
+                            }
+                        })>;
 
     // Serves as a namespace
     struct Server final {
@@ -99,9 +105,15 @@ struct TcpServerInternals<true>::PrivateAccesor final {
             return ::ERR_OK;
         }
         /// Called when the server has received data from the client
-        static inline ::err_t OnRecv(Self& self, ::pbuf* data) noexcept {
-            (void)self;
-            (void)data;
+        static inline ::err_t OnRecv(Self& self, DataHandle data) noexcept {
+            if (data) {
+                //
+            } else {
+                // remote peer has close
+                // This runs the deleter
+                self.server_->client_handle.reset(nullptr);
+            }
+
             return ::ERR_OK;
         }
         /// Called periodically, the interval of which is specified by
@@ -111,9 +123,12 @@ struct TcpServerInternals<true>::PrivateAccesor final {
             return ::ERR_OK;
         }
         /// Called when the pcb has received a RST or other unexpected closing.
+        ///
+        /// LWIP will free the client pcb for us if this is called. A bit
+        /// annoying, but again, C APIs be like this sometimes
         static inline void OnErr(Self& self, ::err_t err) noexcept {
-            (void)self;
-            (void)err;
+            std::ignore = self.server_->client_handle.release();
+            std::ignore = err;
         }
     };
 };
@@ -191,6 +206,7 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                           // This is quite a fatal error
                           if (conn_pcb) {
                               ::tcp_abort(conn_pcb);
+                              accept_err = ::ERR_ABRT;
                           }
 
                           concrete_self->done_ = true;
@@ -218,19 +234,21 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                      return PrivateAccesor::Server::OnSent(
                                          *internals, len);
                                  });
-                      ::tcp_recv(conn_pcb,
-                                 [](void* opaque_in, ::tcp_pcb*, ::pbuf* data,
-                                    ::err_t err) noexcept -> ::err_t {
-                                     auto internals{
-                                         static_cast<Internals*>(opaque_in)};
-                                     if (err != ::ERR_OK) {
-                                         internals->done_ = true;
-                                         return err;
-                                     } else {
-                                         return PrivateAccesor::Server::OnRecv(
-                                             *internals, data);
-                                     }
-                                 });
+                      ::tcp_recv(
+                          conn_pcb,
+                          [](void* opaque_in, ::tcp_pcb*, ::pbuf* data_raw,
+                             ::err_t err) noexcept -> ::err_t {
+                              PrivateAccesor::DataHandle data{data_raw};
+                              auto internals{
+                                  static_cast<Internals*>(opaque_in)};
+                              if (err != ::ERR_OK) {
+                                  internals->done_ = true;
+                                  return err;
+                              } else {
+                                  return PrivateAccesor::Server::OnRecv(
+                                      *internals, std::move(data));
+                              }
+                          });
                       ::tcp_poll(
                           conn_pcb,
                           [](void* opaque_in, ::tcp_pcb*) noexcept -> ::err_t {
@@ -238,8 +256,7 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                   static_cast<Internals*>(opaque_in)};
                               return PrivateAccesor::Server::OnPoll(*internals);
                           },
-                          2  // interval; roughly 5 seconds
-                      );
+                          2);  // interval; roughly 1 second
                       ::tcp_err(
                           conn_pcb,
                           [](void* opaque_in, ::err_t err) noexcept -> void {
