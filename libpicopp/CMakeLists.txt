@@ -34,3 +34,11 @@ if(DEFINED PICO_BOARD AND "${PICO_BOARD}" STREQUAL "pico_w")
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party_headers/lwip
     )
 endif()
+
+option(PICOPP_SERIAL_DEBUG "Enable debugging through serial" OFF)
+
+if(PICOPP_SERIAL_DEBUG)
+    target_compile_definitions(uart_shell_pico
+        PUBLIC # makes macro defined in header too
+        "PICOPP_PICO_SERIAL_DEBUG")
+endif()
