@@ -38,6 +38,8 @@ endif()
 option(PICOPP_SERIAL_DEBUG "Enable debugging through serial" OFF)
 
 if(PICOPP_SERIAL_DEBUG)
+    # pico_enable_stdio_usb(uart_shell_pico 1)
+    # pico_enable_stdio_uart(uart_shell_pico 0)
     target_compile_definitions(uart_shell_pico
         PUBLIC # makes macro defined in header too
         "PICOPP_PICO_SERIAL_DEBUG")

@@ -12,11 +12,6 @@
 #include <type_traits>
 #include <utility>
 namespace pico::log {
-template <auto Fn, class... Args>
-concept LogFn = std::is_nothrow_invocable_r_v<void,          // return type
-                                              decltype(Fn),  // the function
-                                              char const*,  // the format string
-                                              Args&&...>;   // runtime args
 
 template <auto Fn>
 class Logger final {
@@ -30,8 +25,14 @@ class Logger final {
     };
  public:
     template <class... Args>
-        requires LogFn<Fn, Args...>
-    inline constexpr void Log(char const* fmt, Args&&... args) noexcept {
+        requires std::is_invocable_r_v<void,          // return type
+                                       decltype(Fn),  // the function
+                                       char const*,   // the fmt string
+                                       Args&&...>     // runtime args
+    inline constexpr void Log(char const* fmt, Args&&... args) const {
+        // when logging is disabled at comptime, this makes this whole function
+        // empty. Since it should be visible to All TUs at comptime as well,
+        // should be optimized out
         if constexpr (enable_log) {
             Fn(fmt, std::forward<Args>(args)...);
         }

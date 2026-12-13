@@ -6,17 +6,20 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#include <pico/stdio.h>
 #include <pico/time.h>
-
+//
 #include <cstdint>
+#include <cstdio>
 #include <optional>
+//
 #include <picopp/GPIO.hpp>
 #include <picopp/Pin.hpp>
 #include <picopp/Uart.hpp>
+#include <picopp/logging/Logger.hpp>
 #include <picopp/network/TcpServer.hpp>
-
-#include "picopp/network/Wifi.hpp"
-#include "picopp/network/WifiConnection.hpp"
+#include <picopp/network/Wifi.hpp>
+#include <picopp/network/WifiConnection.hpp>
 
 namespace {
 namespace anon_main {
@@ -39,6 +42,12 @@ int main() {
                                 },
                                 115200};
                                 */
+
+    // TODO(SEP): make this in the type somehow
+    if (::stdio_init_all()) {
+        constexpr pico::log::Logger<::printf> logger{};
+        logger.Log("Hello\n");
+    }
 
     pico::GPIO<pico::Direction::Out> status_led{pico::pins::GpioPin::One};
 
