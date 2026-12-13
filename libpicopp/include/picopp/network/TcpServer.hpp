@@ -71,6 +71,7 @@ class TcpServerInternals<true> final {
  private:
     Buffer buf_;
     std::unique_ptr<ServerClientImpl> server_;
+    bool done_;
 };
 }  // namespace detail
 

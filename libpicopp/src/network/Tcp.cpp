@@ -70,10 +70,23 @@ struct TcpServerInternals<true>::PrivateAccesor final {
 };
 
 TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
-TcpServerInternals<true>::TcpServerInternals(TcpServerInternals&&) noexcept =
-    default;
+TcpServerInternals<true>::TcpServerInternals(
+    TcpServerInternals&& other) noexcept
+    : buf_{std::move(other.buf_)},
+      server_{std::move(other.server_)},
+      done_{std::exchange(other.done_, true)} {}
 TcpServerInternals<true>& TcpServerInternals<true>::operator=(
-    TcpServerInternals&&) noexcept = default;
+    TcpServerInternals&& other) noexcept {
+    if (this == &other) {
+        return *this;
+    }
+
+    buf_ = std::move(other.buf_);
+    server_ = std::move(other.server_);
+    done_ = std::exchange(other.done_, true);
+
+    return *this;
+};
 
 TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                              ::uint16_t tcp_port) noexcept
@@ -110,6 +123,8 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                       // but that's how C APIs be sometimes
                       std::ignore = server_backing.release();
                   } else {
+                      // if tcp_listen fails, it does not free what we gave it,
+                      // so just let unique_ptr do its thing
                       return nullptr;
                   }
               }
@@ -127,7 +142,8 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
 
               // should invoke move ctor/assignment
               return server;
-          }(tcp_port, this)} {}
+          }(tcp_port, this)},
+      done_{false} {}
 
 }  // namespace detail
 }  // namespace pico::net
