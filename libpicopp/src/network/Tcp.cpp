@@ -8,8 +8,10 @@
 
 #include <cyw43.h>
 #include <cyw43_ll.h>
+#include <lwip/arch.h>
 #include <lwip/err.h>
 #include <lwip/ip_addr.h>
+#include <lwip/pbuf.h>
 #include <lwip/tcp.h>
 #include <pico/cyw43_arch.h>
 //
@@ -86,11 +88,34 @@ struct TcpServerInternals<true>::ServerClientImpl final {
 };
 
 struct TcpServerInternals<true>::PrivateAccesor final {
-    using Server = TcpServerInternals<true>;
+    using Self = TcpServerInternals<true>;
 
-    static inline ::err_t AcceptConnection(Server&) noexcept {
-        return ::ERR_OK;
-    }
+    // Serves as a namespace
+    struct Server final {
+        /// Called when the client has achnowledged data sent from the server
+        static inline ::err_t OnSent(Self& self, ::u16_t len) noexcept {
+            (void)self;
+            (void)len;
+            return ::ERR_OK;
+        }
+        /// Called when the server has received data from the client
+        static inline ::err_t OnRecv(Self& self, ::pbuf* data) noexcept {
+            (void)self;
+            (void)data;
+            return ::ERR_OK;
+        }
+        /// Called periodically, the interval of which is specified by
+        /// `::tcp_poll`
+        static inline ::err_t OnPoll(Self& self) noexcept {
+            (void)self;
+            return ::ERR_OK;
+        }
+        /// Called when the pcb has received a RST or other unexpected closing.
+        static inline void OnErr(Self& self, ::err_t err) noexcept {
+            (void)self;
+            (void)err;
+        }
+    };
 };
 
 TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
@@ -159,16 +184,18 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
               ::tcp_accept(
                   server->server_handle.get(),
                   [](void* opaque_self, ::tcp_pcb* conn_pcb,
-                     ::err_t err) noexcept -> ::err_t {
-                      if (err != ::ERR_OK) {
+                     ::err_t accept_err) noexcept -> ::err_t {
+                      using Internals = TcpServerInternals<true>;
+                      auto concrete_self{static_cast<Internals*>(opaque_self)};
+                      if (accept_err != ::ERR_OK) {
+                          // This is quite a fatal error
                           if (conn_pcb) {
                               ::tcp_abort(conn_pcb);
                           }
 
-                          return err;
+                          concrete_self->done_ = true;
+                          return accept_err;
                       }
-                      using Internals = TcpServerInternals<true>;
-                      auto concrete_self{static_cast<Internals*>(opaque_self)};
                       if (concrete_self->server_->client_handle) {
                           // TODO(SEP): This may be a limitation we can extend
                           // in the future, but right now the server can only
@@ -177,7 +204,51 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                           return ::ERR_ABRT;
                       }
                       concrete_self->server_->client_handle.reset(conn_pcb);
-                      return PrivateAccesor::AcceptConnection(*concrete_self);
+
+                      // register callback events when the client gives us stuff
+                      // NOTE: We use conn_pcb here raw for line clarity. The
+                      // unique_ptr still owns it, and should be used outside of
+                      // this short registration
+                      ::tcp_arg(conn_pcb, concrete_self);
+                      ::tcp_sent(conn_pcb,
+                                 [](void* opaque_in, ::tcp_pcb*,
+                                    ::u16_t len) noexcept -> ::err_t {
+                                     auto internals{
+                                         static_cast<Internals*>(opaque_in)};
+                                     return PrivateAccesor::Server::OnSent(
+                                         *internals, len);
+                                 });
+                      ::tcp_recv(conn_pcb,
+                                 [](void* opaque_in, ::tcp_pcb*, ::pbuf* data,
+                                    ::err_t err) noexcept -> ::err_t {
+                                     auto internals{
+                                         static_cast<Internals*>(opaque_in)};
+                                     if (err != ::ERR_OK) {
+                                         internals->done_ = true;
+                                         return err;
+                                     } else {
+                                         return PrivateAccesor::Server::OnRecv(
+                                             *internals, data);
+                                     }
+                                 });
+                      ::tcp_poll(
+                          conn_pcb,
+                          [](void* opaque_in, ::tcp_pcb*) noexcept -> ::err_t {
+                              auto internals{
+                                  static_cast<Internals*>(opaque_in)};
+                              return PrivateAccesor::Server::OnPoll(*internals);
+                          },
+                          2  // interval; roughly 5 seconds
+                      );
+                      ::tcp_err(
+                          conn_pcb,
+                          [](void* opaque_in, ::err_t err) noexcept -> void {
+                              auto internals{
+                                  static_cast<Internals*>(opaque_in)};
+                              PrivateAccesor::Server::OnErr(*internals, err);
+                          });
+
+                      return ::ERR_OK;
                   });
 
               // should invoke move ctor/assignment
