@@ -8,11 +8,16 @@
 
 #include <pico/cyw43_arch.h>
 //
+#include <cstdint>
 #include <mutex>
 #include <optional>
+#include <utility>
 //
 #include <picopp/network/Wifi.hpp>
 
+#include "picopp/network/WifiConnection.hpp"
+
+namespace pico::net {
 namespace {
 namespace anon_wifi {
 constexpr pico::net::Wifi::Mode wifi_mode{
@@ -22,10 +27,35 @@ constexpr pico::net::Wifi::Mode wifi_mode{
     pico::net::Wifi::Mode::Station
 #endif
 };
+
+constexpr ::uint32_t RawAuthInt(WifiConnection::AuthType auth_type) noexcept {
+    switch (auth_type) {
+        case pico::net::WifiConnection::AuthType::Open:
+            return CYW43_AUTH_OPEN;
+            break;
+        case pico::net::WifiConnection::AuthType::Wpa2AesPsk:
+            return CYW43_AUTH_WPA2_AES_PSK;
+            break;
+        case pico::net::WifiConnection::AuthType::Wpa2MixedPsk:
+            return CYW43_AUTH_WPA2_MIXED_PSK;
+            break;
+        case pico::net::WifiConnection::AuthType::Wpa3SaeAesPsk:
+            return CYW43_AUTH_WPA3_SAE_AES_PSK;
+            break;
+        case pico::net::WifiConnection::AuthType::Wpa3Wpa2AesPsk:
+            return CYW43_AUTH_WPA3_WPA2_AES_PSK;
+            break;
+        case pico::net::WifiConnection::AuthType::WpaTkipPsk:
+            return CYW43_AUTH_WPA_TKIP_PSK;
+            break;
+    }
+
+    std::unreachable();
+}
+
 }  // namespace anon_wifi
 }  // anonymous namespace
 
-namespace pico::net {
 std::optional<Wifi const&> Wifi::GetSingleton() noexcept {
     static bool success{};
     static std::once_flag flag{};
@@ -46,6 +76,28 @@ std::optional<Wifi const&> Wifi::GetSingleton() noexcept {
         return proof;
     } else {
         return std::nullopt;
+    }
+}
+
+std::optional<WifiConnection> WifiConnection::Create(Wifi const&,
+                                                     Config config) noexcept {
+    if (::cyw43_arch_wifi_connect_blocking(
+            config.cred.ssid, config.cred.password,
+            anon_wifi::RawAuthInt(config.auth))) {
+        return std::nullopt;
+    } else {
+        return {};
+    }
+}
+
+std::optional<WifiConnection> WifiConnection::Create(
+    Wifi const&, Config config, ::uint32_t timeout) noexcept {
+    if (::cyw43_arch_wifi_connect_timeout_ms(
+            config.cred.ssid, config.cred.password,
+            anon_wifi::RawAuthInt(config.auth), timeout)) {
+        return std::nullopt;
+    } else {
+        return {};
     }
 }
 }  // namespace pico::net

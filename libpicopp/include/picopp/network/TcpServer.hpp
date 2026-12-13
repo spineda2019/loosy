@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <picopp/network/Wifi.hpp>
+#include <picopp/network/WifiConnection.hpp>
 
 namespace pico::net {
 namespace detail {
@@ -30,27 +30,6 @@ class TcpServerInternals final {
 }  // namespace detail
 
 #ifdef PICOPP_PICO_W
-
-enum struct WifiAuthType : unsigned char {
-    Open,
-    Wpa2AesPsk,
-    Wpa2MixedPsk,
-    Wpa3SaeAesPsk,
-    Wpa3Wpa2AesPsk,
-    WpaTkipPsk,
-};
-
-struct WifiCredentials final {
-    char const* ssid;
-    char const* password;
-};
-
-struct WifiConfig final {
-    WifiCredentials cred;
-    std::optional<::uint16_t> timeout;
-    ::uint16_t tcp_port;
-    WifiAuthType auth;
-};
 
 namespace detail {
 template <>
@@ -79,16 +58,12 @@ class TcpServerInternals<true> final {
 
     /// The passed in `Wifi` singleton serves as a passkey that proves wifi has
     /// been configured on the system.
-    static std::optional<TcpServerInternals> Create(WifiConfig,
-                                                    Wifi const&) noexcept;
+    explicit TcpServerInternals(WifiConnection const&,
+                                ::uint16_t tcp_port) noexcept;
 
     // types
  private:
     struct ServerClientImpl;
-
-    // [special] member functions
- private:
-    explicit TcpServerInternals(::uint16_t tcp_port) noexcept;
 
     // members
  private:

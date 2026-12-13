@@ -16,6 +16,7 @@
 #include <picopp/network/TcpServer.hpp>
 
 #include "picopp/network/Wifi.hpp"
+#include "picopp/network/WifiConnection.hpp"
 
 namespace {
 namespace anon_main {
@@ -60,17 +61,24 @@ int main() {
 
         if (wifi.has_value()) {
             blink_duration = 500;
-            return pico::net::TcpServer::Create(
-                {
-                    .cred{
-                        .ssid = anon_main::wifi::ssid,
-                        .password = anon_main::wifi::password,
-                    },
-                    .timeout{100},
-                    .tcp_port = 42420,
-                    .auth = pico::net::WifiAuthType::Wpa2AesPsk,
-                },
-                wifi.value());
+            const std::optional<pico::net::WifiConnection> wifi_con{
+                pico::net::WifiConnection::Create(
+                    wifi.value(),
+                    {
+                        .cred{
+                            .ssid = anon_main::wifi::ssid,
+                            .password = anon_main::wifi::password,
+                        },
+                        .auth = pico::net::WifiConnection::AuthType::Wpa2AesPsk,
+                    })};
+
+            if (wifi_con.has_value()) {
+                blink_duration = 1000;
+                return pico::net::TcpServer{wifi_con.value(), 42420};
+            } else {
+                return std::nullopt;
+            }
+
         } else {
             return std::nullopt;
         }

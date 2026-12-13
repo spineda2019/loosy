@@ -33,31 +33,6 @@ inline constexpr bool pico_w_target{
 #endif
 };
 
-constexpr ::uint32_t RawAuthInt(pico::net::WifiAuthType auth_type) noexcept {
-    switch (auth_type) {
-        case pico::net::WifiAuthType::Open:
-            return CYW43_AUTH_OPEN;
-            break;
-        case pico::net::WifiAuthType::Wpa2AesPsk:
-            return CYW43_AUTH_WPA2_AES_PSK;
-            break;
-        case pico::net::WifiAuthType::Wpa2MixedPsk:
-            return CYW43_AUTH_WPA2_MIXED_PSK;
-            break;
-        case pico::net::WifiAuthType::Wpa3SaeAesPsk:
-            return CYW43_AUTH_WPA3_SAE_AES_PSK;
-            break;
-        case pico::net::WifiAuthType::Wpa3Wpa2AesPsk:
-            return CYW43_AUTH_WPA3_WPA2_AES_PSK;
-            break;
-        case pico::net::WifiAuthType::WpaTkipPsk:
-            return CYW43_AUTH_WPA_TKIP_PSK;
-            break;
-    }
-
-    std::unreachable();
-}
-
 }  // namespace anon_wifi_connection
 }  // namespace
 
@@ -91,7 +66,8 @@ TcpServerInternals<true>::TcpServerInternals(TcpServerInternals&&) noexcept =
 TcpServerInternals<true>& TcpServerInternals<true>::operator=(
     TcpServerInternals&&) noexcept = default;
 
-TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
+TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
+                                             ::uint16_t tcp_port) noexcept
     : buf_{},
       server_{
           [](::uint16_t port) noexcept
@@ -134,38 +110,6 @@ TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
               // should invoke move ctor/assignment
               return server;
           }(tcp_port)} {}
-
-std::optional<TcpServer> TcpServerInternals<true>::Create(
-    WifiConfig config, Wifi const&) noexcept {
-    // the existence of a Wifi reference guarantees us WiFi has been globally
-    // initialized
-    TcpServer conn{config.tcp_port};
-
-    if (config.timeout.has_value()) {
-        if (::cyw43_arch_wifi_connect_timeout_ms(
-                config.cred.ssid,      //
-                config.cred.password,  //
-                anon_wifi_connection::RawAuthInt(config.auth),
-                config.timeout.value())) {
-            return std::nullopt;
-        } else {
-            return conn;
-        }
-    } else {
-        // blocks until connection
-        // Copy elision (URVO) should be guaranteed here, and avoid the
-        // copy or move ctors. Those are deleted so this will fail to
-        // compile if that expected behavior breaks
-        if (::cyw43_arch_wifi_connect_blocking(
-                config.cred.ssid,      //
-                config.cred.password,  //
-                anon_wifi_connection::RawAuthInt(config.auth))) {
-            return std::nullopt;
-        } else {
-            return conn;
-        }
-    }
-}
 
 }  // namespace detail
 }  // namespace pico::net
