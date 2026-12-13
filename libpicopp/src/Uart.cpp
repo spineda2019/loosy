@@ -24,7 +24,7 @@ Uart::Uart(Uart::TxRx0 pins, ::uint baud) noexcept : uart{uart0} {
     ::gpio_set_function(std::to_underlying(pins.rx), ::GPIO_FUNC_UART);
 }
 
-Uart::Uart(Uart::TxRx1 pins, ::uint baud) noexcept : uart{uart0} {
+Uart::Uart(Uart::TxRx1 pins, ::uint baud) noexcept : uart{uart1} {
     ::uart_init(uart, baud);
     ::gpio_set_function(std::to_underlying(pins.tx), ::GPIO_FUNC_UART);
     ::gpio_set_function(std::to_underlying(pins.rx), ::GPIO_FUNC_UART);
