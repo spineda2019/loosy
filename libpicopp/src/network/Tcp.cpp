@@ -82,8 +82,7 @@ struct TcpServerInternals<true>::ServerClientImpl final {
                             }
                         })>;
 
-    TcpHandle server;
-    TcpHandle client;
+    TcpHandle server_handle;
 };
 
 TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
@@ -94,13 +93,13 @@ TcpServerInternals<true>& TcpServerInternals<true>::operator=(
 
 TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
     : buf_{},
-      server_client_{
+      server_{
           [](::uint16_t port) noexcept
               -> std::unique_ptr<TcpServerInternals<true>::ServerClientImpl> {
               using ServerClient = TcpServerInternals<true>::ServerClientImpl;
-              std::unique_ptr<ServerClient> server_client{new (std::nothrow)
-                                                              ServerClient};
-              if (!server_client) {
+              std::unique_ptr<ServerClient> server{new (std::nothrow)
+                                                       ServerClient};
+              if (!server) {
                   return nullptr;
               }
 
@@ -117,9 +116,9 @@ TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
                       return nullptr;
                   }
 
-                  server_client->server = ServerClient::TcpHandle{
+                  server->server_handle = ServerClient::TcpHandle{
                       ::tcp_listen(server_backing.get())};
-                  if (server_client->server) {
+                  if (server->server_handle) {
                       // when tcp_listen succeeds, it internall frees what we
                       // gave it, which is terrible for C++ ownership semantics,
                       // but that's how C APIs be sometimes
@@ -129,10 +128,10 @@ TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
                   }
               }
 
-              ::tcp_arg(server_client->server.get(), server_client.get());
+              ::tcp_arg(server->server_handle.get(), server.get());
 
               // should invoke move ctor/assignment
-              return server_client;
+              return server;
           }(tcp_port)} {}
 
 std::optional<TcpServer> TcpServerInternals<true>::Create(
