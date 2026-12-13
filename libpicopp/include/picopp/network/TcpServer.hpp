@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Sebastian Pineda (spineda.wpi.alum@gmail.com)
 //
-// WifiConnectionInternals.hpp - Wifi abstraction for the pico w
+// TcpServerInternals.hpp - Wifi abstraction for the pico w
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
-#define LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
+#ifndef LIBPICOPP_INCLUDE_PICOPP_NETWORK_TCPSERVER_HPP_
+#define LIBPICOPP_INCLUDE_PICOPP_NETWORK_TCPSERVER_HPP_
 
 #include <array>
 #include <cstddef>
@@ -21,8 +21,8 @@ namespace detail {
 /// Not intended to be used by outside consumers. Only used for template
 /// specialization.
 template <bool PicoWTarget>
-class WifiConnectionInternals final {
-    static_assert(sizeof(WifiConnectionInternals<PicoWTarget>) == 0,
+class TcpServerInternals final {
+    static_assert(sizeof(TcpServerInternals<PicoWTarget>) == 0,
                   "Type only usable when targeting the Pico W family");
 };
 
@@ -59,7 +59,7 @@ struct WifiConfig final {
 
 namespace detail {
 template <>
-class WifiConnectionInternals<true> final {
+class TcpServerInternals<true> final {
     // types
  public:
     struct PreConnectionTag final {};
@@ -74,15 +74,15 @@ class WifiConnectionInternals<true> final {
 
     // [special] member functions
  public:
-    ~WifiConnectionInternals() noexcept;
-    WifiConnectionInternals(WifiConnectionInternals&&) noexcept;
-    WifiConnectionInternals& operator=(WifiConnectionInternals&&) noexcept;
-    WifiConnectionInternals(WifiConnectionInternals const&) =
+    ~TcpServerInternals() noexcept;
+    TcpServerInternals(TcpServerInternals&&) noexcept;
+    TcpServerInternals& operator=(TcpServerInternals&&) noexcept;
+    TcpServerInternals(TcpServerInternals const&) =
         delete ("Wifi ownership cannot be copied");
-    WifiConnectionInternals& operator=(WifiConnectionInternals const&) =
+    TcpServerInternals& operator=(TcpServerInternals const&) =
         delete ("Wifi ownership cannot be copied");
 
-    static std::optional<WifiConnectionInternals> Create(WifiConfig) noexcept;
+    static std::optional<TcpServerInternals> Create(WifiConfig) noexcept;
 
     // types
  private:
@@ -90,7 +90,7 @@ class WifiConnectionInternals<true> final {
 
     // [special] member functions
  private:
-    explicit WifiConnectionInternals(::uint16_t tcp_port) noexcept;
+    explicit TcpServerInternals(::uint16_t tcp_port) noexcept;
 
     // members
  private:
@@ -100,8 +100,8 @@ class WifiConnectionInternals<true> final {
 }  // namespace detail
 
 /// Intended to be publicly used
-using WifiConnection = pico::net::detail::WifiConnectionInternals<true>;
+using TcpServer = pico::net::detail::TcpServerInternals<true>;
 #endif
 }  // namespace pico::net
 
-#endif  // LIBPICOPP_INCLUDE_PICOPP_NETWORK_WIFICONNECTION_HPP_
+#endif  // LIBPICOPP_INCLUDE_PICOPP_NETWORK_TCPSERVER_HPP_

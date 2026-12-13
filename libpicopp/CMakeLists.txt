@@ -23,7 +23,7 @@ if(DEFINED PICO_BOARD AND "${PICO_BOARD}" STREQUAL "pico_w")
         "PICOPP_PICO_W")
     target_sources(uart_shell_pico
         PRIVATE
-        "src/WifiConnection.cpp")
+        "src/network/Tcp.cpp")
     target_link_libraries(uart_shell_pico
         PUBLIC  # Consumers of this library see that we link against this
             pico_cyw43_arch_lwip_threadsafe_background

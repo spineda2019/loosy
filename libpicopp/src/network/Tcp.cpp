@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Sebastian Pineda (spineda.wpi.alum@gmail.com)
 //
-// WifiConnection.cpp - Wifi abstraction for the pico w
+// Tcp.cpp - Network abstraction for the pico w
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -20,7 +20,7 @@
 #include <optional>
 #include <utility>
 //
-#include <picopp/network/WifiConnection.hpp>
+#include <picopp/network/TcpServer.hpp>
 
 namespace {
 namespace anon_wifi_connection {
@@ -67,7 +67,7 @@ static_assert(anon_wifi_connection::pico_w_target,
 namespace pico::net {
 namespace detail {
 
-struct WifiConnectionInternals<true>::ServerClientImpl final {
+struct TcpServerInternals<true>::ServerClientImpl final {
     /// Wrap an lwip Protocol Control Block (pcb).
     ///
     /// This is lwIP’s struct that holds the state for one TCP endpoint
@@ -86,57 +86,56 @@ struct WifiConnectionInternals<true>::ServerClientImpl final {
     TcpHandle client;
 };
 
-WifiConnectionInternals<true>::~WifiConnectionInternals() noexcept = default;
-WifiConnectionInternals<true>::WifiConnectionInternals(
-    WifiConnectionInternals&&) noexcept = default;
-WifiConnectionInternals<true>& WifiConnectionInternals<true>::operator=(
-    WifiConnectionInternals&&) noexcept = default;
+TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
+TcpServerInternals<true>::TcpServerInternals(TcpServerInternals&&) noexcept =
+    default;
+TcpServerInternals<true>& TcpServerInternals<true>::operator=(
+    TcpServerInternals&&) noexcept = default;
 
-WifiConnectionInternals<true>::WifiConnectionInternals(
-    ::uint16_t tcp_port) noexcept
+TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
     : buf_{},
-      server_client_{[](::uint16_t port) noexcept
-                         -> std::unique_ptr<
-                             WifiConnectionInternals<true>::ServerClientImpl> {
-          using ServerClient = WifiConnectionInternals<true>::ServerClientImpl;
-          std::unique_ptr<ServerClient> server_client{new (std::nothrow)
-                                                          ServerClient};
-          if (!server_client) {
-              return nullptr;
-          }
-
-          {
-              // tmp scope for server_backing intermediate value
-              ServerClient::TcpHandle server_backing{
-                  ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
-
-              if (!server_backing) {
+      server_client_{
+          [](::uint16_t port) noexcept
+              -> std::unique_ptr<TcpServerInternals<true>::ServerClientImpl> {
+              using ServerClient = TcpServerInternals<true>::ServerClientImpl;
+              std::unique_ptr<ServerClient> server_client{new (std::nothrow)
+                                                              ServerClient};
+              if (!server_client) {
                   return nullptr;
               }
 
-              if (::tcp_bind(server_backing.get(), NULL, port)) {
-                  return nullptr;
+              {
+                  // tmp scope for server_backing intermediate value
+                  ServerClient::TcpHandle server_backing{
+                      ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
+
+                  if (!server_backing) {
+                      return nullptr;
+                  }
+
+                  if (::tcp_bind(server_backing.get(), NULL, port)) {
+                      return nullptr;
+                  }
+
+                  server_client->server = ServerClient::TcpHandle{
+                      ::tcp_listen(server_backing.get())};
+                  if (server_client->server) {
+                      // when tcp_listen succeeds, it internall frees what we
+                      // gave it, which is terrible for C++ ownership semantics,
+                      // but that's how C APIs be sometimes
+                      std::ignore = server_backing.release();
+                  } else {
+                      return nullptr;
+                  }
               }
 
-              server_client->server =
-                  ServerClient::TcpHandle{::tcp_listen(server_backing.get())};
-              if (server_client->server) {
-                  // when tcp_listen succeeds, it internall frees what we gave
-                  // it, which is terrible for C++ ownership semantics, but
-                  // that's how C APIs be sometimes
-                  std::ignore = server_backing.release();
-              } else {
-                  return nullptr;
-              }
-          }
+              ::tcp_arg(server_client->server.get(), server_client.get());
 
-          ::tcp_arg(server_client->server.get(), server_client.get());
+              // should invoke move ctor/assignment
+              return server_client;
+          }(tcp_port)} {}
 
-          // should invoke move ctor/assignment
-          return server_client;
-      }(tcp_port)} {}
-
-std::optional<WifiConnection> WifiConnectionInternals<true>::Create(
+std::optional<TcpServer> TcpServerInternals<true>::Create(
     WifiConfig config) noexcept {
     static std::once_flag init_flag{};
     static bool success{};
@@ -160,7 +159,7 @@ std::optional<WifiConnection> WifiConnectionInternals<true>::Create(
     std::call_once(init_flag, init, config.mode, success);
 
     if (success) [[likely]] {
-        WifiConnection conn{config.tcp_port};
+        TcpServer conn{config.tcp_port};
 
         if (config.timeout.has_value()) {
             if (::cyw43_arch_wifi_connect_timeout_ms(

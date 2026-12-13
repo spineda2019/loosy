@@ -13,7 +13,7 @@
 #include <picopp/GPIO.hpp>
 #include <picopp/Pin.hpp>
 #include <picopp/Uart.hpp>
-#include <picopp/network/WifiConnection.hpp>
+#include <picopp/network/TcpServer.hpp>
 
 namespace {
 namespace anon_main {
@@ -50,8 +50,8 @@ int main() {
         }
     };
 
-    const std::optional<pico::net::WifiConnection> wifi_con{
-        pico::net::WifiConnection::Create({
+    const std::optional<pico::net::TcpServer> wifi_con{
+        pico::net::TcpServer::Create({
             .cred{
                 .ssid = anon_main::wifi::ssid,
                 .password = anon_main::wifi::password,
