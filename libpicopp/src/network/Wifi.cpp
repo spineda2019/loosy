@@ -86,7 +86,7 @@ std::optional<WifiConnection> WifiConnection::Create(Wifi const&,
             anon_wifi::RawAuthInt(config.auth))) {
         return std::nullopt;
     } else {
-        return {};
+        return WifiConnection{};
     }
 }
 
@@ -97,7 +97,7 @@ std::optional<WifiConnection> WifiConnection::Create(
             anon_wifi::RawAuthInt(config.auth), timeout)) {
         return std::nullopt;
     } else {
-        return {};
+        return WifiConnection{};
     }
 }
 }  // namespace pico::net
