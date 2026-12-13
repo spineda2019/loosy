@@ -242,7 +242,7 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                           if (err != ::ERR_OK) {
                               internals->done_ = true;
                               internals->server_->client_handle.reset(nullptr);
-                              return ::ERR_ABRT;
+                              return ::ERR_OK;
                           } else {
                               return PrivateAccesor::Server::OnRecv(
                                   *internals, std::move(data));
