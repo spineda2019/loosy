@@ -58,13 +58,13 @@ struct TcpServerInternals<true>::ServerClientImpl final {
                         })>;
 
     TcpHandle server_handle;
+    TcpHandle client_handle;
 };
 
 struct TcpServerInternals<true>::PrivateAccesor final {
     using Server = TcpServerInternals<true>;
 
-    static inline ::err_t AcceptConnection(Server&, ::tcp_pcb*,
-                                           ::err_t) noexcept {
+    static inline ::err_t AcceptConnection(Server&) noexcept {
         return ::ERR_OK;
     }
 };
@@ -134,10 +134,19 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                   server->server_handle.get(),
                   [](void* opaque_self, ::tcp_pcb* conn_pcb,
                      ::err_t err) noexcept -> ::err_t {
-                      auto concrete_self{
-                          static_cast<TcpServerInternals*>(opaque_self)};
-                      return PrivateAccesor::AcceptConnection(*concrete_self,
-                                                              conn_pcb, err);
+                      if (err != ::ERR_OK) {
+                          if (conn_pcb) {
+                              ::tcp_abort(conn_pcb);
+                          }
+
+                          return err;
+                      }
+                      using Internals = TcpServerInternals<true>;
+                      auto concrete_self{static_cast<Internals*>(opaque_self)};
+                      using TcpHandle = Internals::ServerClientImpl::TcpHandle;
+                      concrete_self->server_->client_handle =
+                          TcpHandle{conn_pcb};
+                      return PrivateAccesor::AcceptConnection(*concrete_self);
                   });
 
               // should invoke move ctor/assignment
