@@ -16,7 +16,6 @@
 #include <cstdint>
 #include <memory>
 #include <new>
-#include <optional>
 #include <utility>
 //
 #include <picopp/network/TcpServer.hpp>
@@ -143,9 +142,14 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                       }
                       using Internals = TcpServerInternals<true>;
                       auto concrete_self{static_cast<Internals*>(opaque_self)};
-                      using TcpHandle = Internals::ServerClientImpl::TcpHandle;
-                      concrete_self->server_->client_handle =
-                          TcpHandle{conn_pcb};
+                      if (concrete_self->server_->client_handle) {
+                          // TODO(SEP): This may be a limitation we can extend
+                          // in the future, but right now the server can only
+                          // handle one client
+                          ::tcp_abort(conn_pcb);
+                          return ::ERR_ABRT;
+                      }
+                      concrete_self->server_->client_handle.reset(conn_pcb);
                       return PrivateAccesor::AcceptConnection(*concrete_self);
                   });
 
