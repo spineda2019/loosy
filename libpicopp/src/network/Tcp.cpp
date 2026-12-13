@@ -42,13 +42,18 @@ namespace pico::net {
 namespace detail {
 
 struct TcpServerInternals<true>::ServerClientImpl final {
-    /// Wrap an lwip Protocol Control Block (pcb).
-    ///
-    /// This is lwIP’s struct that holds the state for one TCP endpoint
-    /// (addresses, ports, state machine, callbacks, buffers, etc.)
-    using TcpHandle =
+    using TcpClientHandle =
         std::unique_ptr<::tcp_pcb, decltype([](::tcp_pcb* ptr) noexcept {
                             if (ptr) {
+                                // deregister passing any dangling mem to
+                                // callbacks
+                                ::tcp_arg(ptr, nullptr);
+                                // deregister all callbacks
+                                ::tcp_poll(ptr, nullptr, 0);
+                                ::tcp_sent(ptr, nullptr);
+                                ::tcp_recv(ptr, nullptr);
+                                ::tcp_err(ptr, nullptr);
+
                                 // this internally frees the memory
                                 if (::tcp_close(ptr) != ERR_OK) {
                                     ::tcp_abort(ptr);
@@ -56,8 +61,28 @@ struct TcpServerInternals<true>::ServerClientImpl final {
                             }
                         })>;
 
-    TcpHandle server_handle;
-    TcpHandle client_handle;
+    /// Wrap an lwip Protocol Control Block (pcb).
+    ///
+    /// This is lwIP’s struct that holds the state for one TCP endpoint
+    /// (addresses, ports, state machine, callbacks, buffers, etc.)
+    using TcpServerHandle =
+        std::unique_ptr<::tcp_pcb, decltype([](::tcp_pcb* ptr) noexcept {
+                            if (ptr) {
+                                // deregister passing any dangling mem to
+                                // callbacks
+                                ::tcp_arg(ptr, nullptr);
+
+                                // this internally frees the memory
+                                if (::tcp_close(ptr) != ERR_OK) {
+                                    ::tcp_abort(ptr);
+                                }
+                            }
+                        })>;
+
+    TcpServerHandle server_handle;
+    TcpClientHandle client_handle;
+
+    // rule of 0
 };
 
 struct TcpServerInternals<true>::PrivateAccesor final {
@@ -100,9 +125,11 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                   return nullptr;
               }
 
+              using TcpServerHandle = ServerClient::TcpServerHandle;
+
               {
                   // tmp scope for server_backing intermediate value
-                  ServerClient::TcpHandle server_backing{
+                  TcpServerHandle server_backing{
                       ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
 
                   if (!server_backing) {
@@ -114,8 +141,8 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                   }
 
                   // Enables the ability to accept incoming connections
-                  server->server_handle = ServerClient::TcpHandle{
-                      ::tcp_listen(server_backing.get())};
+                  server->server_handle =
+                      TcpServerHandle{::tcp_listen(server_backing.get())};
                   if (server->server_handle) {
                       // when tcp_listen succeeds, it internall frees what we
                       // gave it, which is terrible for C++ ownership semantics,
