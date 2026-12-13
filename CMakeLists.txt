@@ -39,7 +39,7 @@ add_subdirectory(libshell)
 # Target-specific static libraries and firmware executable
 if(UART_SHELL_BUILD_FIRMWARE)
     add_subdirectory(libpicopp)
-    add_subdirectory(src)
+    add_subdirectory(server)
 endif()
 
 if(UART_SHELL_BUILD_TESTS)

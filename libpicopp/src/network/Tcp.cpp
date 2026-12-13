@@ -60,6 +60,15 @@ struct TcpServerInternals<true>::ServerClientImpl final {
     TcpHandle server_handle;
 };
 
+struct TcpServerInternals<true>::PrivateAccesor final {
+    using Server = TcpServerInternals<true>;
+
+    static inline ::err_t AcceptConnection(Server&, ::tcp_pcb*,
+                                           ::err_t) noexcept {
+        return ::ERR_OK;
+    }
+};
+
 TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
 TcpServerInternals<true>::TcpServerInternals(TcpServerInternals&&) noexcept =
     default;
@@ -70,7 +79,7 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                              ::uint16_t tcp_port) noexcept
     : buf_{},
       server_{
-          [](::uint16_t port) noexcept
+          [](::uint16_t port, TcpServerInternals* self) noexcept
               -> std::unique_ptr<TcpServerInternals<true>::ServerClientImpl> {
               using ServerClient = TcpServerInternals<true>::ServerClientImpl;
               std::unique_ptr<ServerClient> server{new (std::nothrow)
@@ -105,11 +114,20 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                   }
               }
 
-              ::tcp_arg(server->server_handle.get(), server.get());
+              ::tcp_arg(server->server_handle.get(), self);
+              ::tcp_accept(
+                  server->server_handle.get(),
+                  [](void* opaque_self, ::tcp_pcb* conn_pcb,
+                     ::err_t err) noexcept -> ::err_t {
+                      auto concrete_self{
+                          static_cast<TcpServerInternals*>(opaque_self)};
+                      return PrivateAccesor::AcceptConnection(*concrete_self,
+                                                              conn_pcb, err);
+                  });
 
               // should invoke move ctor/assignment
               return server;
-          }(tcp_port)} {}
+          }(tcp_port, this)} {}
 
 }  // namespace detail
 }  // namespace pico::net

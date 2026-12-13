@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <optional>
+//
 #include <picopp/network/WifiConnection.hpp>
 
 namespace pico::net {
@@ -36,7 +36,6 @@ template <>
 class TcpServerInternals<true> final {
     // types
  public:
-    struct PreConnectionTag final {};
     static inline constexpr std::size_t buf_size{
 #ifdef TCP_BUF_SIZE
         TCP_BUF_SIZE
@@ -44,6 +43,7 @@ class TcpServerInternals<true> final {
         2048
 #endif
     };
+
     using Buffer = std::array<::uint8_t, buf_size>;
 
     // [special] member functions
@@ -64,6 +64,8 @@ class TcpServerInternals<true> final {
     // types
  private:
     struct ServerClientImpl;
+    struct PrivateAccesor;
+    friend PrivateAccesor;
 
     // members
  private:
