@@ -52,13 +52,14 @@ int main() {
         }
     };
 
-    ::uint32_t sleep_duration{1000};
+    ::uint32_t sleep_duration{250};
 
-    const auto wifi_con{[](::uint32_t& blink_duration) noexcept
-                            -> std::optional<pico::net::TcpServer> {
+    const auto server{[](::uint32_t& blink_duration) noexcept
+                          -> std::optional<pico::net::TcpServer> {
         const auto wifi{pico::net::Wifi::GetSingleton()};
 
         if (wifi.has_value()) {
+            blink_duration = 500;
             return pico::net::TcpServer::Create(
                 {
                     .cred{
@@ -71,13 +72,12 @@ int main() {
                 },
                 wifi.value());
         } else {
-            blink_duration = 250;
             return std::nullopt;
         }
     }(sleep_duration)};
 
-    if (!wifi_con.has_value()) {
-        sleep_duration = 500;
+    if (server.has_value()) {
+        sleep_duration = 1000;
     }
 
     auto pull{pico::PullDir::High};
