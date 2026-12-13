@@ -15,6 +15,8 @@
 #include <picopp/Uart.hpp>
 #include <picopp/network/TcpServer.hpp>
 
+#include "picopp/network/Wifi.hpp"
+
 namespace {
 namespace anon_main {
 namespace wifi {
@@ -50,27 +52,35 @@ int main() {
         }
     };
 
-    const std::optional<pico::net::TcpServer> wifi_con{
-        pico::net::TcpServer::Create({
-            .cred{
-                .ssid = anon_main::wifi::ssid,
-                .password = anon_main::wifi::password,
-            },
-            .timeout{100},
-            .tcp_port = 42420,
-            .mode = pico::net::WifiMode::Station,
-            .auth = pico::net::WifiAuthType::Wpa2AesPsk,
-        })};
+    ::uint32_t sleep_duration{1000};
+
+    const auto wifi_con{[](::uint32_t& blink_duration) noexcept
+                            -> std::optional<pico::net::TcpServer> {
+        const auto wifi{pico::net::Wifi::GetSingleton()};
+
+        if (wifi.has_value()) {
+            return pico::net::TcpServer::Create(
+                {
+                    .cred{
+                        .ssid = anon_main::wifi::ssid,
+                        .password = anon_main::wifi::password,
+                    },
+                    .timeout{100},
+                    .tcp_port = 42420,
+                    .auth = pico::net::WifiAuthType::Wpa2AesPsk,
+                },
+                wifi.value());
+        } else {
+            blink_duration = 250;
+            return std::nullopt;
+        }
+    }(sleep_duration)};
+
+    if (!wifi_con.has_value()) {
+        sleep_duration = 500;
+    }
 
     auto pull{pico::PullDir::High};
-    const ::uint32_t sleep_duration =
-        [](bool conn_success) noexcept -> ::uint32_t {
-        if (conn_success) {
-            return 2'000;
-        } else {
-            return 200;
-        }
-    }(wifi_con.has_value());
 
     while (true) {
         status_led.Pull(pull);

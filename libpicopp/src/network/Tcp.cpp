@@ -15,12 +15,12 @@
 //
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <new>
 #include <optional>
 #include <utility>
 //
 #include <picopp/network/TcpServer.hpp>
+#include <picopp/network/Wifi.hpp>
 
 namespace {
 namespace anon_wifi_connection {
@@ -116,6 +116,7 @@ TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
                       return nullptr;
                   }
 
+                  // Enables the ability to accept incoming connections
                   server->server_handle = ServerClient::TcpHandle{
                       ::tcp_listen(server_backing.get())};
                   if (server->server_handle) {
@@ -135,60 +136,36 @@ TcpServerInternals<true>::TcpServerInternals(::uint16_t tcp_port) noexcept
           }(tcp_port)} {}
 
 std::optional<TcpServer> TcpServerInternals<true>::Create(
-    WifiConfig config) noexcept {
-    static std::once_flag init_flag{};
-    static bool success{};
-    constexpr auto init = [](WifiMode wifi_mode, bool& rc) noexcept -> void {
-        if (::cyw43_arch_init()) {
-            rc = false;
-        } else {
-            switch (wifi_mode) {
-                case pico::net::WifiMode::Station:
-                    ::cyw43_arch_enable_sta_mode();
-                    rc = true;
-                    break;
-                case pico::net::WifiMode::AccessPoint:
-                    // TODO(SEP): Figure this out
-                    // ::cyw43_arch_enable_ap_mode();
-                    rc = false;
-                    break;
-            }
-        }
-    };
-    std::call_once(init_flag, init, config.mode, success);
+    WifiConfig config, Wifi const&) noexcept {
+    // the existence of a Wifi reference guarantees us WiFi has been globally
+    // initialized
+    TcpServer conn{config.tcp_port};
 
-    if (success) [[likely]] {
-        TcpServer conn{config.tcp_port};
-
-        if (config.timeout.has_value()) {
-            if (::cyw43_arch_wifi_connect_timeout_ms(
-                    config.cred.ssid,      //
-                    config.cred.password,  //
-                    anon_wifi_connection::RawAuthInt(config.auth),
-                    config.timeout.value())) {
-                return std::nullopt;
-            } else {
-                return conn;
-            }
+    if (config.timeout.has_value()) {
+        if (::cyw43_arch_wifi_connect_timeout_ms(
+                config.cred.ssid,      //
+                config.cred.password,  //
+                anon_wifi_connection::RawAuthInt(config.auth),
+                config.timeout.value())) {
+            return std::nullopt;
         } else {
-            // blocks until connection
-            // Copy elision (URVO) should be guaranteed here, and avoid the
-            // copy or move ctors. Those are deleted so this will fail to
-            // compile if that expected behavior breaks
-            if (::cyw43_arch_wifi_connect_blocking(
-                    config.cred.ssid,      //
-                    config.cred.password,  //
-                    anon_wifi_connection::RawAuthInt(config.auth))) {
-                return std::nullopt;
-            } else {
-                return conn;
-            }
+            return conn;
         }
     } else {
-        return std::nullopt;
+        // blocks until connection
+        // Copy elision (URVO) should be guaranteed here, and avoid the
+        // copy or move ctors. Those are deleted so this will fail to
+        // compile if that expected behavior breaks
+        if (::cyw43_arch_wifi_connect_blocking(
+                config.cred.ssid,      //
+                config.cred.password,  //
+                anon_wifi_connection::RawAuthInt(config.auth))) {
+            return std::nullopt;
+        } else {
+            return conn;
+        }
     }
 }
-}  // namespace detail
 
+}  // namespace detail
 }  // namespace pico::net
-namespace pico::net::detail {}  // namespace pico::net::detail

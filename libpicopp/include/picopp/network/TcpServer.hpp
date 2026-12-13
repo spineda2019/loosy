@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <picopp/network/Wifi.hpp>
 
 namespace pico::net {
 namespace detail {
@@ -39,11 +40,6 @@ enum struct WifiAuthType : unsigned char {
     WpaTkipPsk,
 };
 
-enum struct WifiMode : bool {
-    Station,
-    AccessPoint,
-};
-
 struct WifiCredentials final {
     char const* ssid;
     char const* password;
@@ -53,7 +49,6 @@ struct WifiConfig final {
     WifiCredentials cred;
     std::optional<::uint16_t> timeout;
     ::uint16_t tcp_port;
-    WifiMode mode;
     WifiAuthType auth;
 };
 
@@ -82,7 +77,10 @@ class TcpServerInternals<true> final {
     TcpServerInternals& operator=(TcpServerInternals const&) =
         delete ("Wifi ownership cannot be copied");
 
-    static std::optional<TcpServerInternals> Create(WifiConfig) noexcept;
+    /// The passed in `Wifi` singleton serves as a passkey that proves wifi has
+    /// been configured on the system.
+    static std::optional<TcpServerInternals> Create(WifiConfig,
+                                                    Wifi const&) noexcept;
 
     // types
  private:
