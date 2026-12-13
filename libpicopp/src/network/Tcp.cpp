@@ -155,122 +155,119 @@ TcpServerInternals<true>& TcpServerInternals<true>::operator=(
 TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                              ::uint16_t tcp_port) noexcept
     : buf_{},
-      server_{
-          [](::uint16_t port, TcpServerInternals* self) noexcept
-              -> std::unique_ptr<TcpServerInternals<true>::ServerClientImpl> {
-              using ServerClient = TcpServerInternals<true>::ServerClientImpl;
-              std::unique_ptr<ServerClient> server{new (std::nothrow)
-                                                       ServerClient};
-              if (!server) {
+      server_{[](::uint16_t port, TcpServerInternals* self) noexcept
+                  -> std::unique_ptr<
+                      TcpServerInternals<true>::ServerClientImpl> {
+          using ServerClient = TcpServerInternals<true>::ServerClientImpl;
+          std::unique_ptr<ServerClient> server{new (std::nothrow) ServerClient};
+          if (!server) {
+              return nullptr;
+          }
+
+          using TcpServerHandle = ServerClient::TcpServerHandle;
+
+          {
+              // tmp scope for server_backing intermediate value
+              TcpServerHandle server_backing{
+                  ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
+
+              if (!server_backing) {
                   return nullptr;
               }
 
-              using TcpServerHandle = ServerClient::TcpServerHandle;
-
-              {
-                  // tmp scope for server_backing intermediate value
-                  TcpServerHandle server_backing{
-                      ::tcp_new_ip_type(IPADDR_TYPE_ANY)};
-
-                  if (!server_backing) {
-                      return nullptr;
-                  }
-
-                  if (::tcp_bind(server_backing.get(), NULL, port)) {
-                      return nullptr;
-                  }
-
-                  // Enables the ability to accept incoming connections
-                  server->server_handle =
-                      TcpServerHandle{::tcp_listen(server_backing.get())};
-                  if (server->server_handle) {
-                      // when tcp_listen succeeds, it internall frees what we
-                      // gave it, which is terrible for C++ ownership semantics,
-                      // but that's how C APIs be sometimes
-                      std::ignore = server_backing.release();
-                  } else {
-                      // if tcp_listen fails, it does not free what we gave it,
-                      // so just let unique_ptr do its thing
-                      return nullptr;
-                  }
+              if (::tcp_bind(server_backing.get(), NULL, port)) {
+                  return nullptr;
               }
 
-              ::tcp_arg(server->server_handle.get(), self);
-              ::tcp_accept(
-                  server->server_handle.get(),
-                  [](void* opaque_self, ::tcp_pcb* conn_pcb,
-                     ::err_t accept_err) noexcept -> ::err_t {
-                      using Internals = TcpServerInternals<true>;
-                      auto concrete_self{static_cast<Internals*>(opaque_self)};
-                      if (accept_err != ::ERR_OK) {
-                          // This is quite a fatal error
-                          if (conn_pcb) {
-                              ::tcp_abort(conn_pcb);
-                              accept_err = ::ERR_ABRT;
-                          }
+              // Enables the ability to accept incoming connections
+              server->server_handle =
+                  TcpServerHandle{::tcp_listen(server_backing.get())};
+              if (server->server_handle) {
+                  // when tcp_listen succeeds, it internall frees what we
+                  // gave it, which is terrible for C++ ownership semantics,
+                  // but that's how C APIs be sometimes
+                  std::ignore = server_backing.release();
+              } else {
+                  // if tcp_listen fails, it does not free what we gave it,
+                  // so just let unique_ptr do its thing
+                  return nullptr;
+              }
+          }
 
-                          concrete_self->done_ = true;
-                          return accept_err;
-                      }
-                      if (concrete_self->server_->client_handle) {
-                          // TODO(SEP): This may be a limitation we can extend
-                          // in the future, but right now the server can only
-                          // handle one client
+          ::tcp_arg(server->server_handle.get(), self);
+          ::tcp_accept(
+              server->server_handle.get(),
+              [](void* opaque_self, ::tcp_pcb* conn_pcb,
+                 ::err_t accept_err) noexcept -> ::err_t {
+                  using Internals = TcpServerInternals<true>;
+                  auto concrete_self{static_cast<Internals*>(opaque_self)};
+                  if (accept_err != ::ERR_OK) {
+                      // This is quite a fatal error
+                      if (conn_pcb) {
                           ::tcp_abort(conn_pcb);
-                          return ::ERR_ABRT;
+                          accept_err = ::ERR_ABRT;
                       }
-                      concrete_self->server_->client_handle.reset(conn_pcb);
 
-                      // register callback events when the client gives us stuff
-                      // NOTE: We use conn_pcb here raw for line clarity. The
-                      // unique_ptr still owns it, and should be used outside of
-                      // this short registration
-                      ::tcp_arg(conn_pcb, concrete_self);
-                      ::tcp_sent(conn_pcb,
-                                 [](void* opaque_in, ::tcp_pcb*,
-                                    ::u16_t len) noexcept -> ::err_t {
-                                     auto internals{
-                                         static_cast<Internals*>(opaque_in)};
-                                     return PrivateAccesor::Server::OnSent(
-                                         *internals, len);
-                                 });
-                      ::tcp_recv(
-                          conn_pcb,
-                          [](void* opaque_in, ::tcp_pcb*, ::pbuf* data_raw,
-                             ::err_t err) noexcept -> ::err_t {
-                              PrivateAccesor::DataHandle data{data_raw};
-                              auto internals{
-                                  static_cast<Internals*>(opaque_in)};
-                              if (err != ::ERR_OK) {
-                                  internals->done_ = true;
-                                  return err;
-                              } else {
-                                  return PrivateAccesor::Server::OnRecv(
-                                      *internals, std::move(data));
-                              }
-                          });
-                      ::tcp_poll(
-                          conn_pcb,
-                          [](void* opaque_in, ::tcp_pcb*) noexcept -> ::err_t {
-                              auto internals{
-                                  static_cast<Internals*>(opaque_in)};
-                              return PrivateAccesor::Server::OnPoll(*internals);
-                          },
-                          2);  // interval; roughly 1 second
-                      ::tcp_err(
-                          conn_pcb,
-                          [](void* opaque_in, ::err_t err) noexcept -> void {
-                              auto internals{
-                                  static_cast<Internals*>(opaque_in)};
-                              PrivateAccesor::Server::OnErr(*internals, err);
-                          });
+                      concrete_self->done_ = true;
+                      return accept_err;
+                  }
+                  if (concrete_self->server_->client_handle) {
+                      // TODO(SEP): This may be a limitation we can extend
+                      // in the future, but right now the server can only
+                      // handle one client
+                      ::tcp_abort(conn_pcb);
+                      return ::ERR_ABRT;
+                  }
+                  concrete_self->server_->client_handle.reset(conn_pcb);
 
-                      return ::ERR_OK;
-                  });
+                  // register callback events when the client gives us stuff
+                  // NOTE: We use conn_pcb here raw for line clarity. The
+                  // unique_ptr still owns it, and should be used outside of
+                  // this short registration
+                  ::tcp_arg(conn_pcb, concrete_self);
+                  ::tcp_sent(
+                      conn_pcb,
+                      [](void* opaque_in, ::tcp_pcb*,
+                         ::u16_t len) noexcept -> ::err_t {
+                          auto internals{static_cast<Internals*>(opaque_in)};
+                          return PrivateAccesor::Server::OnSent(*internals,
+                                                                len);
+                      });
+                  ::tcp_recv(
+                      conn_pcb,
+                      [](void* opaque_in, ::tcp_pcb*, ::pbuf* data_raw,
+                         ::err_t err) noexcept -> ::err_t {
+                          PrivateAccesor::DataHandle data{data_raw};
+                          auto internals{static_cast<Internals*>(opaque_in)};
+                          if (err != ::ERR_OK) {
+                              internals->done_ = true;
+                              internals->server_->client_handle.reset(nullptr);
+                              return ::ERR_ABRT;
+                          } else {
+                              return PrivateAccesor::Server::OnRecv(
+                                  *internals, std::move(data));
+                          }
+                      });
+                  ::tcp_poll(
+                      conn_pcb,
+                      [](void* opaque_in, ::tcp_pcb*) noexcept -> ::err_t {
+                          auto internals{static_cast<Internals*>(opaque_in)};
+                          return PrivateAccesor::Server::OnPoll(*internals);
+                      },
+                      2);  // interval; roughly 1 second
+                  ::tcp_err(
+                      conn_pcb,
+                      [](void* opaque_in, ::err_t err) noexcept -> void {
+                          auto internals{static_cast<Internals*>(opaque_in)};
+                          PrivateAccesor::Server::OnErr(*internals, err);
+                      });
 
-              // should invoke move ctor/assignment
-              return server;
-          }(tcp_port, this)},
+                  return ::ERR_OK;
+              });
+
+          // should invoke move ctor/assignment
+          return server;
+      }(tcp_port, this)},
       done_{false} {}
 
 }  // namespace detail
