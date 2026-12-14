@@ -64,45 +64,41 @@ int main() {
 
     ::uint32_t sleep_duration{250};
 
-    const auto server{[](::uint32_t& blink_duration) noexcept
-                          -> std::optional<pico::net::TcpServer> {
-        const auto wifi{pico::net::Wifi::GetSingleton()};
-
-        if (wifi.has_value()) {
-            blink_duration = 500;
-            const std::optional<pico::net::WifiConnection> wifi_con{
-                pico::net::WifiConnection::Create(
-                    wifi.value(),
+    const std::optional<pico::net::TcpServer> maybe_server{
+        pico::net::Wifi::GetSingleton()
+            .and_then([&sleep_duration](pico::net::Wifi const& wifi) noexcept
+                          -> std::optional<pico::net::WifiConnection> {
+                sleep_duration = 500;
+                return pico::net::WifiConnection::Create(
+                    wifi,
                     {
                         .cred{
                             .ssid = anon_main::wifi::ssid,
                             .password = anon_main::wifi::password,
                         },
                         .auth = pico::net::WifiConnection::AuthType::Wpa2AesPsk,
-                    })};
+                    });
+            })
+            .and_then(
+                [&sleep_duration](pico::net::WifiConnection&& con) noexcept
+                    -> std::optional<pico::net::TcpServer> {
+                    sleep_duration = 1000;
+                    return pico::net::TcpServer{con, 42420};
+                })};
 
-            if (wifi_con.has_value()) {
-                blink_duration = 1000;
-                return pico::net::TcpServer{wifi_con.value(), 42420};
-            } else {
-                return std::nullopt;
-            }
-
-        } else {
-            return std::nullopt;
-        }
-    }(sleep_duration)};
-
-    if (server.has_value()) {
-        sleep_duration = 1000;
+    if (maybe_server.has_value()) {
+        sleep_duration = 2000;
     }
 
     auto pull{pico::PullDir::High};
 
     while (true) {
         status_led.Pull(pull);
-
         pull = Flip(pull);
+
+        for (pico::net::TcpServer const& server : maybe_server) {
+            (void)server;
+        }
 
         ::sleep_ms(sleep_duration);
     }
