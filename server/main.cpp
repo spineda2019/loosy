@@ -16,6 +16,7 @@
 #include <picopp/GPIO.hpp>
 #include <picopp/Pin.hpp>
 #include <picopp/Uart.hpp>
+#include <picopp/io/Writer.hpp>
 #include <picopp/logging/Logger.hpp>
 #include <picopp/network/TcpServer.hpp>
 #include <picopp/network/Wifi.hpp>
