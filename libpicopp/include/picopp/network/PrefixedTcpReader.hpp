@@ -37,7 +37,7 @@ class PrefixedTcpReaderInternals<true> final {
 
  private:
     Buffer buf_;
-    Buffer::iterator sentinel_;
+    Buffer::size_type sentinel_;
     pico::net::TcpServer tcp_server_;
 };
 

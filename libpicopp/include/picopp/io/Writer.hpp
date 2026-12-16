@@ -28,27 +28,30 @@ class IWriter final {
 
  public:
     inline constexpr explicit IWriter(void* impl, VTable const& vt) noexcept
-        : buf_{}, sentinel_{buf_.begin()}, impl_{impl}, vt_{&vt} {}
+        : buf_{}, sentinel_{0}, impl_{impl}, vt_{&vt} {}
 
     /// Flushes all buffered data into the underlying implementation
     inline constexpr void Flush() {
         vt_->write(impl_, std::span{buf_.begin(), sentinel_});
-        sentinel_ = buf_.begin();
+        sentinel_ = 0;
     }
 
     inline constexpr void Add(std::span<const std::uint8_t> mem) {
         using Span = decltype(mem);
         Span::iterator it{mem.begin()};
         while (it != mem.end()) {
-            if (sentinel_ == buf_.end()) {
+            if (sentinel_ == buf_.size()) {
                 this->Flush();
             }
-            const std::ptrdiff_t free_space{buf_.end() - sentinel_};
-            const std::ptrdiff_t remaining_to_copy{mem.end() - it};
-            const std::ptrdiff_t to_copy{
+            const Buffer::size_type free_space{buf_.size() - sentinel_};
+            const Buffer::size_type remaining_to_copy{
+                static_cast<Buffer::size_type>(mem.end() - it)};
+            const Buffer::size_type to_copy{
                 std::min(free_space, remaining_to_copy)};
-            Span::iterator const next{it + to_copy};
-            sentinel_ = std::copy(it, next, sentinel_);
+            Span::iterator const next{it +
+                                      static_cast<std::ptrdiff_t>(to_copy)};
+            std::copy(it, next, buf_.begin() + sentinel_);
+            sentinel_ += to_copy;
             it = next;
         }
     }
@@ -60,12 +63,18 @@ class IWriter final {
 
  private:
     alignas(cache_line) Buffer buf_;
-    Buffer::iterator sentinel_;
+    Buffer::size_type sentinel_;
+    /// May be null if the implementation does not hold internal state
     void* impl_;
+    /// May never be null.
     VTable const* vt_;
 };
 
 static_assert(std::is_trivially_destructible_v<IWriter>);
+static_assert(std::is_trivially_copy_constructible_v<IWriter>);
+static_assert(std::is_trivially_copy_assignable_v<IWriter>);
+static_assert(std::is_trivially_move_constructible_v<IWriter>);
+static_assert(std::is_trivially_move_assignable_v<IWriter>);
 }  // namespace pico::io
 
 #endif  // LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
