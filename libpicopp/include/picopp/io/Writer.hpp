@@ -9,9 +9,10 @@
 #ifndef LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
 #define LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <new>
 #include <span>
 #include <type_traits>
@@ -31,12 +32,24 @@ class IWriter final {
 
     /// Flushes all buffered data into the underlying implementation
     inline constexpr void Flush() {
-        vt_->write(impl_, std::span{sentinel_, buf_.end()});
+        vt_->write(impl_, std::span{buf_.begin(), sentinel_});
+        sentinel_ = buf_.begin();
     }
 
     inline constexpr void Add(std::span<const std::uint8_t> mem) {
-        if (std::ssize(mem) > buf_.end() - sentinel_) {
-            this->Flush();
+        using Span = decltype(mem);
+        Span::iterator it{mem.begin()};
+        while (it != mem.end()) {
+            if (sentinel_ == buf_.end()) {
+                this->Flush();
+            }
+            const std::ptrdiff_t free_space{buf_.end() - sentinel_};
+            const std::ptrdiff_t remaining_to_copy{mem.end() - it};
+            const std::ptrdiff_t to_copy{
+                std::min(free_space, remaining_to_copy)};
+            Span::iterator const next{it + to_copy};
+            sentinel_ = std::copy(it, next, sentinel_);
+            it = next;
         }
     }
 

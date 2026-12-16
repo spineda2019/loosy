@@ -69,7 +69,6 @@ class TcpServerInternals<true> final {
 
     // members
  private:
-    Buffer buf_;
     std::unique_ptr<ServerClientImpl> server_;
     bool done_;
 };

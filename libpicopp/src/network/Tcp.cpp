@@ -107,7 +107,19 @@ struct TcpServerInternals<true>::PrivateAccesor final {
         /// Called when the server has received data from the client
         static inline ::err_t OnRecv(Self& self, DataHandle data) noexcept {
             if (data) {
-                //
+                // if total len is 0, I'm not sure why we would have gotten
+                // notified that we got a data packet.
+                if (data->tot_len > 0) {
+                    /*
+                    const uint16_t buffer_left = BUF_SIZE - state->recv_len;
+                    self.recv_len += ::pbuf_copy_partial(
+                        data, self.buffer_recv + state->recv_len,
+                        p->tot_len > buffer_left ? buffer_left : data->tot_len,
+                        0);
+                        */
+                    ::tcp_recved(self.server_->client_handle.get(),
+                                 data->tot_len);
+                }
             } else {
                 // remote peer has close
                 // This runs the deleter
@@ -136,8 +148,7 @@ struct TcpServerInternals<true>::PrivateAccesor final {
 TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
 TcpServerInternals<true>::TcpServerInternals(
     TcpServerInternals&& other) noexcept
-    : buf_{std::move(other.buf_)},
-      server_{std::move(other.server_)},
+    : server_{std::move(other.server_)},
       done_{std::exchange(other.done_, true)} {}
 TcpServerInternals<true>& TcpServerInternals<true>::operator=(
     TcpServerInternals&& other) noexcept {
@@ -145,7 +156,6 @@ TcpServerInternals<true>& TcpServerInternals<true>::operator=(
         return *this;
     }
 
-    buf_ = std::move(other.buf_);
     server_ = std::move(other.server_);
     done_ = std::exchange(other.done_, true);
 
@@ -154,13 +164,13 @@ TcpServerInternals<true>& TcpServerInternals<true>::operator=(
 
 TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
                                              ::uint16_t tcp_port) noexcept
-    : buf_{},
-      server_{[](::uint16_t port, TcpServerInternals* self) noexcept
+    : server_{[](::uint16_t port, TcpServerInternals* self) noexcept
                   -> std::unique_ptr<
                       TcpServerInternals<true>::ServerClientImpl> {
           using ServerClient = TcpServerInternals<true>::ServerClientImpl;
           std::unique_ptr<ServerClient> server{new (std::nothrow) ServerClient};
           if (!server) {
+              // TODO(SEP): check for null when used
               return nullptr;
           }
 
