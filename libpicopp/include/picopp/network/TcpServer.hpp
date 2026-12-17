@@ -12,7 +12,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
+#include <span>
 //
 #include <picopp/network/WifiConnection.hpp>
 
@@ -46,6 +48,13 @@ class TcpServerInternals<true> final {
 
     using Buffer = std::array<::uint8_t, buf_size>;
 
+    enum struct SendErr : std::uint8_t {
+        /// A send operation was attempted while the server was in the `done`
+        /// state
+        ServerDone,
+        SendFailed,
+    };
+
     // [special] member functions
  public:
     ~TcpServerInternals() noexcept;
@@ -60,6 +69,9 @@ class TcpServerInternals<true> final {
     /// been configured on the system.
     explicit TcpServerInternals(WifiConnection const&,
                                 ::uint16_t tcp_port) noexcept;
+
+    [[nodiscard]]
+    std::expected<void, SendErr> Send(std::span<const std::uint8_t>) noexcept;
 
     // types
  private:

@@ -87,10 +87,6 @@ int main() {
                     return pico::net::TcpServer{con, 42420};
                 })};
 
-    if (maybe_server.has_value()) {
-        sleep_duration = 2000;
-    }
-
     auto pull{pico::PullDir::High};
 
     while (true) {

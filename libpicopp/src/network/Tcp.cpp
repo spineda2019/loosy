@@ -13,9 +13,11 @@
 #include <lwip/ip_addr.h>
 #include <lwip/pbuf.h>
 #include <lwip/tcp.h>
+#include <lwip/tcpbase.h>
 #include <pico/cyw43_arch.h>
 //
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <new>
 #include <utility>
@@ -279,6 +281,21 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
           return server;
       }(tcp_port, this)},
       done_{false} {}
+
+std::expected<void, TcpServerInternals<true>::SendErr>
+TcpServerInternals<true>::Send(std::span<const std::uint8_t> buf) noexcept {
+    if (!done_ && server_ && server_->client_handle) [[likely]] {
+        if (::tcp_write(server_->client_handle.get(), buf.data(), buf.size(),
+                        TCP_WRITE_FLAG_COPY) != ::ERR_OK) {
+            return std::unexpected(
+                TcpServerInternals<true>::SendErr::SendFailed);
+        } else {
+            return std::expected<void, TcpServerInternals<true>::SendErr>{};
+        }
+    } else {
+        return std::unexpected(TcpServerInternals<true>::SendErr::ServerDone);
+    }
+}
 
 }  // namespace detail
 }  // namespace pico::net
