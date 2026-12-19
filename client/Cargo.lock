@@ -13,6 +13,9 @@ version = "0.1.0"
 [[package]]
 name = "loosy_con"
 version = "0.1.0"
+dependencies = [
+ "libcomm",
+]
 
 [[package]]
 name = "loosy_ios"

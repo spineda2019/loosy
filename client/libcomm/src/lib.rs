@@ -1,2 +1,2 @@
-pub mod loosy;
-mod tcp;
+mod loosy;
+pub mod tcp;

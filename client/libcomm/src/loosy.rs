@@ -1,5 +1,5 @@
 #[derive(Debug)]
-enum Event {
+pub enum Event {
     LightThresholdExceeded, // light levels have been high for a long time
     LightClear,             // light levels fell back down beloe threshold
 }
@@ -17,7 +17,7 @@ impl std::convert::TryFrom<u8> for Event {
 }
 
 #[derive(Debug)]
-enum ServerError {
+pub enum ServerError {
     SensorFault(Option<String>),
 }
 
@@ -38,14 +38,14 @@ impl ServerError {
 }
 
 #[derive(Debug)]
-pub(crate) enum Message {
+pub enum Message {
     Heartbeat,
     EventNotification(Event),
     ErrorNotification(ServerError),
 }
 
 #[derive(Debug)]
-pub(crate) enum NewMessageError {
+pub enum NewMessageError {
     EmptyPayload,
     InvalidStatusEnum,
     InvalidEventEnum,
@@ -53,6 +53,26 @@ pub(crate) enum NewMessageError {
     UnusedDanglingPayload,
     MissingEvent,
     MissingErrorCode,
+}
+
+impl NewMessageError {
+    fn to_str_lit(&self) -> &str {
+        match self {
+            NewMessageError::EmptyPayload => "NewMessageError::EmptyPayload",
+            NewMessageError::InvalidStatusEnum => "NewMessageError::InvalidStatusEnum",
+            NewMessageError::InvalidEventEnum => "NewMessageError::InvalidEventEnum",
+            NewMessageError::InvalidErrorCode => "NewMessageError::InvalidErrorCode",
+            NewMessageError::UnusedDanglingPayload => "NewMessageError::UnusedDanglingPayload",
+            NewMessageError::MissingEvent => "NewMessageError::MissingEvent",
+            NewMessageError::MissingErrorCode => "NewMessageError::MissingErrorCode",
+        }
+    }
+}
+
+impl std::fmt::Display for NewMessageError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.to_str_lit())
+    }
 }
 
 enum PayloadStatus {
