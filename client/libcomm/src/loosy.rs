@@ -1,3 +1,4 @@
+#[derive(Debug)]
 enum Event {
     LightThresholdExceeded, // light levels have been high for a long time
     LightClear,             // light levels fell back down beloe threshold
@@ -15,6 +16,7 @@ impl std::convert::TryFrom<u8> for Event {
     }
 }
 
+#[derive(Debug)]
 enum ServerError {
     SensorFault(Option<String>),
 }
@@ -35,13 +37,15 @@ impl ServerError {
     }
 }
 
-enum Message {
+#[derive(Debug)]
+pub(crate) enum Message {
     Heartbeat,
     EventNotification(Event),
     ErrorNotification(ServerError),
 }
 
-enum NewMessageError {
+#[derive(Debug)]
+pub(crate) enum NewMessageError {
     EmptyPayload,
     InvalidStatusEnum,
     InvalidEventEnum,
@@ -71,7 +75,7 @@ impl std::convert::TryFrom<u8> for PayloadStatus {
 }
 
 impl Message {
-    fn new(raw: &[u8]) -> Result<Message, NewMessageError> {
+    pub(crate) fn new(raw: &[u8]) -> Result<Message, NewMessageError> {
         match raw {
             [] => Err(NewMessageError::EmptyPayload),
             [status, tail @ ..] => match PayloadStatus::try_from(*status) {
@@ -100,5 +104,18 @@ impl Message {
                 Err(()) => Err(NewMessageError::InvalidStatusEnum),
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::assert_matches;
+
+    use crate::loosy::Message;
+
+    #[test]
+    fn test_bad_header() {
+        let empty: [u8; 0] = [];
+        assert_matches!(Message::new(&empty), Err(_));
     }
 }
