@@ -1,3 +1,12 @@
+/// Simple program to greet a person
+#[derive(clap::Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    /// Server address
+    #[arg(short, long, default_value = "127.0.0.1:42420")]
+    address: String,
+}
+
 #[derive(Debug)]
 enum AppError {
     Io(std::io::Error),
@@ -26,7 +35,10 @@ fn main() -> Result<(), AppError> {
 }
 
 fn main_work() -> Result<(), AppError> {
-    let mut client = libcomm::tcp::LoosyClient::new().map_err(AppError::Io)?;
+    use clap::Parser;
+    let args = Args::parse();
+
+    let mut client = libcomm::tcp::LoosyClient::new(&args.address).map_err(AppError::Io)?;
     let _ = client.read_message().map_err(AppError::Message)?;
 
     Ok(())

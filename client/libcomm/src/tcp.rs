@@ -22,8 +22,8 @@ impl std::fmt::Display for ReadError {
 }
 
 impl LoosyClient {
-    pub fn new() -> Result<Self, std::io::Error> {
-        match std::net::TcpStream::connect("") {
+    pub fn new(addr: &str) -> Result<Self, std::io::Error> {
+        match std::net::TcpStream::connect(addr) {
             Ok(stream) => Ok(Self {
                 stream,
                 buf: [0u8; u16::MAX as usize],
