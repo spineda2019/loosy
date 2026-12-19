@@ -1,4 +1,4 @@
-/// Simple program to greet a person
+/// Client app for the light sensor server
 #[derive(clap::Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Args {
@@ -23,8 +23,6 @@ impl std::fmt::Display for AppError {
 }
 
 fn main() -> Result<(), AppError> {
-    println!("Launching headless client");
-
     let ret = main_work();
 
     if let Err(e) = &ret {
@@ -37,6 +35,8 @@ fn main() -> Result<(), AppError> {
 fn main_work() -> Result<(), AppError> {
     use clap::Parser;
     let args = Args::parse();
+
+    println!("Launching headless client");
 
     let mut client = libcomm::tcp::LoosyClient::new(&args.address).map_err(AppError::Io)?;
     let _ = client.read_message().map_err(AppError::Message)?;
