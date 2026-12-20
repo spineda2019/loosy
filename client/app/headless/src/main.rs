@@ -63,27 +63,43 @@ async fn main_work() -> Res {
 
 async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Res {
     println!("Launching client");
-    let mut client = loop {
-        match libcomm::tcp::LoosyClient::new_async(address).await {
-            Ok(client) => break client,
-            Err(e) => {
-                tx.send(TaskMessage::ConnectionFailure(format!(
-                    "Failed to connect to {}. Error: {}",
-                    address, e
-                )))
-                .map_err(AppError::TaskChannel)?;
-                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+
+    type Tx = std::sync::mpsc::Sender<TaskMessage>;
+    type CreateRet = Result<libcomm::tcp::LoosyClient, AppError>;
+    async fn create_client(address: &str, tx: Tx) -> CreateRet {
+        loop {
+            match libcomm::tcp::LoosyClient::new_async(address).await {
+                Ok(client) => break Ok(client),
+                Err(e) => {
+                    tx.send(TaskMessage::ConnectionFailure(format!(
+                        "Failed to connect to {}. Error: {}",
+                        address, e
+                    )))
+                    .map_err(AppError::TaskChannel)?;
+                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                }
             }
         }
-    };
-    let mut fail_amount: u8 = 0;
-    while fail_amount < 10 {
-        if let Ok(m) = client.read_message_async().await {
-            tx.send(TaskMessage::Message(m))
-                .map_err(AppError::TaskChannel)?;
-        } else {
-            fail_amount += 1;
+    }
+
+    type ReadRet = Result<(), AppError>;
+    async fn read_messages(mut client: libcomm::tcp::LoosyClient, tx: Tx) -> ReadRet {
+        let mut fail_amount: u8 = 0;
+        while fail_amount < 10 {
+            if let Ok(m) = client.read_message_async().await {
+                tx.send(TaskMessage::Message(m))
+                    .map_err(AppError::TaskChannel)?;
+            } else {
+                fail_amount += 1;
+            }
         }
+
+        Ok(())
+    }
+
+    loop {
+        let client = create_client(address, tx.clone()).await?;
+        read_messages(client, tx.clone()).await?;
     }
 
     tx.send(TaskMessage::Shutdown)
