@@ -4,3 +4,14 @@ edition.workspace = true
 version.workspace = true
 
 [dependencies]
+libcomm.workspace = true
+slint.workspace = true
+tokio = { workspace = true, features = [
+    "rt",
+    "rt-multi-thread",
+    "macros",
+    "time",
+] }
+
+[build-dependencies]
+slint-build.workspace = true
