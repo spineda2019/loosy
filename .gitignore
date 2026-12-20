@@ -1,3 +1,4 @@
 build/
 install/
 client/target/
+.idea/
