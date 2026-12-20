@@ -1,4 +1,4 @@
-import { Button, VerticalBox } from "std-widgets.slint";
+import { Button, VerticalBox, Date, Time } from "std-widgets.slint";
 
 export component AppWindow inherits Window {
     // Best effor iPhone aspect ratio. Slint auto fills iPhone screen so this
@@ -6,22 +6,55 @@ export component AppWindow inherits Window {
     preferred-width: 196px;
     preferred-height: 426px;
 
-    in-out property <string> counter: "...";
+    in-out property <string> server_status: "...";
+
+    in-out property <string> server_message: "...";
+    in-out property <Date> last_message_date: {
+        day: 1,
+        month: 1,
+        year: 2000,
+    };
+    in-out property <Time> last_message_time: {
+        hour: 0,
+        minute: 0,
+        second: 0,
+    };
 
     GridLayout {
         spacing: 16px;
         padding: 32px;
 
+        VerticalBox {
+            row: 0;
+            rowspan: 1;
+        }
+
         Text {
             row: 1;
-            rowspan: 2;
-            text: "Counter: \{root.counter}";
+            rowspan: 1;
+            text: "Server Status: \{root.server_status}";
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Text {
+            row: 2;
+            rowspan: 1;
+            text: "Last Server Message: \{root.server_message}";
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Text {
+            row: 3;
+            rowspan: 1;
+            text: "Last Message At: \{root.last_message_time.hour}:\{root.last_message_time.minute} on \{root.last_message_date.day}/\{root.last_message_date.month}/\{root.last_message_date.year}";
             horizontal-alignment: center;
             vertical-alignment: center;
         }
 
         Button {
-            row: 3;
+            row: 4;
             text: "TBD";
         }
     }
