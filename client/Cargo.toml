@@ -4,6 +4,7 @@ members = [
     "app/ios",
     "libcomm",
     "libui",
+    "xcodegen",
     # Will need below when adding iOS support
     # "xcodegen",
 ]

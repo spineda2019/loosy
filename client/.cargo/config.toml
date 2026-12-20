@@ -1,0 +1,4 @@
+[alias]
+# android = "build -p uba-android --features build-checks --target"
+xcodegen = "run -p xcodegen"
+

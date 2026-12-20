@@ -5684,6 +5684,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "xcodegen"
+version = "0.1.0"
+
+[[package]]
 name = "xcursor"
 version = "0.3.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
