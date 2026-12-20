@@ -12,20 +12,23 @@ enum AppError {
     Io(std::io::Error),
     Message(libcomm::tcp::ReadError),
     Join(tokio::task::JoinError),
+    TaskChannel(std::sync::mpsc::SendError<TaskMessage>),
 }
 
 impl std::fmt::Display for AppError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            AppError::Io(e) => e.fmt(f),
-            AppError::Message(m) => m.fmt(f),
-            AppError::Join(j) => j.fmt(f),
+            Self::Io(e) => e.fmt(f),
+            Self::Message(m) => m.fmt(f),
+            Self::Join(j) => j.fmt(f),
+            Self::TaskChannel(_) => write!(f, "Self::TaskChannel"),
         }
     }
 }
 
 enum TaskMessage {
     Message(libcomm::Message),
+    ConnectionFailure(String),
     Shutdown,
 }
 
@@ -61,10 +64,19 @@ async fn main_work() -> Result<(), AppError> {
 async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Result<(), AppError> {
     println!("Launching client");
     let _ = tx;
-    let mut client = libcomm::tcp::LoosyClient::new_async(address)
-        .await
-        .map_err(AppError::Io)?;
-
+    let mut client = loop {
+        match libcomm::tcp::LoosyClient::new_async(address).await {
+            Ok(client) => break client,
+            Err(e) => {
+                tx.send(TaskMessage::ConnectionFailure(format!(
+                    "Failed to connect to {}. Error: {}",
+                    address, e
+                )))
+                .map_err(AppError::TaskChannel)?;
+                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            }
+        }
+    };
     let mut fail_amount: u8 = 0;
     while fail_amount < 10 {
         if client
@@ -85,6 +97,7 @@ async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Result<(), AppError> 
     for message in rx {
         match message {
             TaskMessage::Shutdown => break,
+            TaskMessage::ConnectionFailure(s) => println!("{}", s),
             TaskMessage::Message(m) => println!("{:?}", m),
         }
     }
