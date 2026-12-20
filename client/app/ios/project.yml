@@ -4,7 +4,7 @@ options:
 settings:
   ENABLE_USER_SCRIPT_SANDBOXING: NO
 targets:
-  uba:
+  loosy_ios:
     type: application
     platform: iOS
     deploymentTarget: "12.0"

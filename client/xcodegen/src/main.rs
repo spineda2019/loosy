@@ -1,13 +1,9 @@
 fn main() -> std::io::Result<()> {
-    #[cfg(not(target_os = "macos"))]
-    {
-        eprintln!("WARNING: Not running on MacOS.");
-        eprintln!("It is highly likley this xcode generation will fail");
-        eprintln!("or you won't be able to open the generated project.");
-        eprintln!("If you promise you understand what you are doing, press enter to continue...");
-
-        let console = std::io::stdin();
-        console.read_line(&mut String::new()).unwrap();
+    const {
+        assert!(
+            cfg!(target_os = "macos"),
+            "It is highly likley this xcode generation will fail outside of MacOS"
+        );
     }
 
     println!("Generating xcode project");
@@ -37,12 +33,14 @@ fn main() -> std::io::Result<()> {
         let mut open_proc = std::process::Command::new("open");
         open_proc
             .current_dir(workspace_root)
-            .arg("uba-entry/uba-ios/Uba.xcodeproj")
+            .arg("app/ios/Loosy.xcodeproj")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .expect("could not open Uba.xcodeproj");
+            .expect("could not open Loosy.xcodeproj")
+            .wait()
+            .expect("Could not complete xcodegen");
     }
 
     Ok(())

@@ -14,9 +14,12 @@ impl std::fmt::Display for AppError {
 }
 
 fn main() -> Result<(), AppError> {
+    const {
+        assert!(cfg!(target_os = "ios"), "loosy_ios must be built for iOS");
+    }
     let window: AppWindow = AppWindow::new().map_err(AppError::SlintPlatform)?;
 
-    if let Err(e) = window.show().map_err(AppError::SlintPlatform) {
+    if let Err(e) = window.run().map_err(AppError::SlintPlatform) {
         println!("{}", e);
         return Err(e);
     }
