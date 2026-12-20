@@ -2,3 +2,7 @@
 # android = "build -p uba-android --features build-checks --target"
 xcodegen = "run -p xcodegen"
 
+[env]
+# NOTE: This needs to be the same as what is in project.yml of the iPhone
+# project for the command-line build the xcode build to be the same
+IPHONEOS_DEPLOYMENT_TARGET = "14.0"
