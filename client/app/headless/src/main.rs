@@ -11,6 +11,7 @@ struct Args {
 enum AppError {
     Io(std::io::Error),
     Message(libcomm::tcp::ReadError),
+    Join(tokio::task::JoinError),
 }
 
 impl std::fmt::Display for AppError {
@@ -18,8 +19,14 @@ impl std::fmt::Display for AppError {
         match self {
             AppError::Io(e) => e.fmt(f),
             AppError::Message(m) => m.fmt(f),
+            AppError::Join(j) => j.fmt(f),
         }
     }
+}
+
+enum TaskMessage {
+    Message(libcomm::Message),
+    Shutdown,
 }
 
 #[tokio::main]
@@ -39,7 +46,22 @@ async fn main_work() -> Result<(), AppError> {
 
     println!("Launching headless client");
 
-    let mut client = libcomm::tcp::LoosyClient::new_async(&args.address)
+    let (tx, rx) = std::sync::mpsc::channel();
+
+    let comm_task = comm(&args.address, tx);
+    let ui_task = ui(rx);
+
+    let (comm_res, ui_res) = tokio::join!(comm_task, tokio::spawn(ui_task));
+    let ui_res = ui_res.map_err(AppError::Join)?;
+
+    comm_res?;
+    ui_res
+}
+
+async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Result<(), AppError> {
+    println!("Launching client");
+    let _ = tx;
+    let mut client = libcomm::tcp::LoosyClient::new_async(address)
         .await
         .map_err(AppError::Io)?;
 
@@ -55,5 +77,16 @@ async fn main_work() -> Result<(), AppError> {
         }
     }
 
+    Ok(())
+}
+
+async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Result<(), AppError> {
+    println!("Launching receiver");
+    for message in rx {
+        match message {
+            TaskMessage::Shutdown => break,
+            TaskMessage::Message(m) => println!("{:?}", m),
+        }
+    }
     Ok(())
 }
