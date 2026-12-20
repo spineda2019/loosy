@@ -22,8 +22,9 @@ impl std::fmt::Display for AppError {
     }
 }
 
-fn main() -> Result<(), AppError> {
-    let ret = main_work();
+#[tokio::main]
+async fn main() -> Result<(), AppError> {
+    let ret: Result<(), AppError> = main_work().await;
 
     if let Err(e) = &ret {
         println!("Exiting with error: {}", e);
@@ -32,14 +33,27 @@ fn main() -> Result<(), AppError> {
     ret
 }
 
-fn main_work() -> Result<(), AppError> {
+async fn main_work() -> Result<(), AppError> {
     use clap::Parser;
     let args = Args::parse();
 
     println!("Launching headless client");
 
-    let mut client = libcomm::tcp::LoosyClient::new(&args.address).map_err(AppError::Io)?;
-    let _ = client.read_message().map_err(AppError::Message)?;
+    let mut client = libcomm::tcp::LoosyClient::new_async(&args.address)
+        .await
+        .map_err(AppError::Io)?;
+
+    let mut fail_amount: u8 = 0;
+    while fail_amount < 10 {
+        if client
+            .read_message_async()
+            .await
+            .map_err(AppError::Message)
+            .is_err()
+        {
+            fail_amount += 1;
+        }
+    }
 
     Ok(())
 }

@@ -19,7 +19,7 @@ edition = "2024"
 # All binaries will need this, so make it top level for ease of access. Stuff
 # like Slint which is UI specific will be kept locally in libui's crate
 libcomm = { path = "libcomm" }
-tokio = "1.54.2"
+tokio = { version = "1.54.2" }
 
 [profile.release]
 codegen-units = 1

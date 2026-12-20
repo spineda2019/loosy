@@ -6,4 +6,4 @@ version.workspace = true
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 libcomm.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
