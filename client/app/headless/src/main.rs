@@ -36,6 +36,8 @@ async fn main() -> Res {
 
     if let Err(e) = &ret {
         println!("Exiting with error: {}", e);
+    } else {
+        println!("Exiting...");
     }
 
     ret
@@ -94,7 +96,7 @@ async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Res {
     println!("Launching receiver");
     for message in rx {
         match message {
-            TaskMessage::Shutdown => break,
+            TaskMessage::Shutdown => println!("Shutting down..."),
             TaskMessage::ConnectionFailure(s) => println!("{}", s),
             TaskMessage::Message(m) => println!("{:?}", m),
         }
