@@ -28,9 +28,11 @@ enum TaskMessage {
     Shutdown,
 }
 
+type Res = Result<(), AppError>;
+
 #[tokio::main]
-async fn main() -> Result<(), AppError> {
-    let ret: Result<(), AppError> = main_work().await;
+async fn main() -> Res {
+    let ret: Res = main_work().await;
 
     if let Err(e) = &ret {
         println!("Exiting with error: {}", e);
@@ -39,7 +41,7 @@ async fn main() -> Result<(), AppError> {
     ret
 }
 
-async fn main_work() -> Result<(), AppError> {
+async fn main_work() -> Res {
     use clap::Parser;
     let args = Args::parse();
 
@@ -57,7 +59,7 @@ async fn main_work() -> Result<(), AppError> {
     ui_res
 }
 
-async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Result<(), AppError> {
+async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Res {
     println!("Launching client");
     let mut client = loop {
         match libcomm::tcp::LoosyClient::new_async(address).await {
@@ -88,7 +90,7 @@ async fn comm(address: &str, tx: std::sync::mpsc::Sender<TaskMessage>) -> Result
     Ok(())
 }
 
-async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Result<(), AppError> {
+async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Res {
     println!("Launching receiver");
     for message in rx {
         match message {
