@@ -1,5 +1,29 @@
-import { Button } from "std-widgets.slint";
+import { Button, VerticalBox } from "std-widgets.slint";
 
 export component AppWindow inherits Window {
-    in-out property <string> server_status: "";
+    // Best effor iPhone aspect ratio. Slint auto fills iPhone screen so this
+    // is just for previews
+    preferred-width: 196px;
+    preferred-height: 426px;
+
+    in-out property <string> counter: "...";
+
+    GridLayout {
+        spacing: 16px;
+        padding: 32px;
+
+        Text {
+            row: 1;
+            rowspan: 2;
+            text: "Counter: \{root.counter}";
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Button {
+            row: 3;
+            text: "TBD";
+        }
+    }
 }
+
