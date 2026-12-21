@@ -71,6 +71,20 @@ static_assert(!std::is_trivially_constructible_v<GPIO<Direction::In>>);
 static_assert(std::is_trivially_destructible_v<GPIO<Direction::In>>);
 static_assert(!std::is_trivially_constructible_v<GPIO<Direction::Out>>);
 static_assert(std::is_trivially_destructible_v<GPIO<Direction::Out>>);
+
+/// A wrapper around a `GPIO::<Direction::Out>` that provides simple blinking
+/// APIs, for things like status LEDs.
+class Blinker final {
+ public:
+    /// Initialize a blinker with a GPIO and a specific pull direction
+    explicit Blinker(pico::pins::GpioPin, pico::PullDir) noexcept;
+
+    void Blink() noexcept;
+
+ private:
+    GPIO<Direction::Out> gpio;
+    pico::PullDir pull_dir;
+};
 }  // namespace pico
 
 #endif  // LIBPICOPP_INCLUDE_PICOPP_GPIO_HPP_

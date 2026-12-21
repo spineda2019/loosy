@@ -36,4 +36,22 @@ PullDir GPIO<Direction::In>::Get() const noexcept {
     return static_cast<PullDir>(::gpio_get(std::to_underlying(pin)));
 }
 
+Blinker::Blinker(pico::pins::GpioPin pin, pico::PullDir dir) noexcept
+    : gpio{pin}, pull_dir{dir} {
+    gpio.Pull(pull_dir);
+}
+
+void Blinker::Blink() noexcept {
+    constexpr auto Flip = [](pico::PullDir dir) noexcept -> pico::PullDir {
+        switch (dir) {
+            case pico::PullDir::High:
+                return pico::PullDir::Low;
+            case pico::PullDir::Low:
+                return pico::PullDir::High;
+        }
+    };
+    pull_dir = Flip(pull_dir);
+    gpio.Pull(pull_dir);
+}
+
 }  // namespace pico
