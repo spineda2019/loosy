@@ -1,10 +1,11 @@
-import { Button, VerticalBox, Date, Time } from "std-widgets.slint";
+import { Date, Time } from "std-widgets.slint";
 
 export component AppWindow inherits Window {
     // Best effor iPhone aspect ratio. Slint auto fills iPhone screen so this
     // is just for previews
     preferred-width: 196px;
     preferred-height: 426px;
+    background: #f4f7fb;
 
     in-out property <string> server_status: "...";
 
@@ -22,43 +23,161 @@ export component AppWindow inherits Window {
         second: 0,
     };
 
-    GridLayout {
-        spacing: 16px;
-        padding: 32px;
+    Rectangle {
+        background: #f4f7fb;
 
-        VerticalBox {
-            row: 0;
-            rowspan: 1;
-        }
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            spacing: 14px;
 
-        Text {
-            row: 1;
-            rowspan: 1;
-            text: "Server Status: \{root.server_status}";
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+            Rectangle {
+                height: 16px;
+            }
 
-        Text {
-            row: 2;
-            rowspan: 1;
-            text: "Last Server Message: \{root.server_message}";
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+            Rectangle {
+                height: 92px;
+                border-radius: 22px;
+                background: #ffffff;
+                border-width: 1px;
+                border-color: #e5ebf3;
 
-        Text {
-            row: 3;
-            rowspan: 1;
-            text: "Last Message At: \{root.last_message_time.hour}:\{root.last_message_time.minute} on \{root.last_message_date.day}/\{root.last_message_date.month}/\{root.last_message_date.year}";
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+                VerticalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-top: 14px;
+                    padding-bottom: 14px;
+                    spacing: 8px;
 
-        Button {
-            row: 4;
-            text: "TBD";
+                    Text {
+                        text: "SERVER STATUS";
+                        color: #8995a6;
+                        font-size: 11px;
+                        font-weight: 700;
+                        letter-spacing: 0.8px;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 9px;
+                        vertical-stretch: 1;
+
+                        Rectangle {
+                            width: 10px;
+                            height: 10px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 5px;
+                            background: root.server_status == "Up" ? #30c48d :
+                                root.server_status == "Server Error" || root.server_status == "Connection failure" || root.server_status == "Shutting down" ? #ef6a6a :
+                                #f3b64a;
+                        }
+
+                        Text {
+                            text: root.server_status;
+                            color: #172033;
+                            font-size: 21px;
+                            font-weight: 700;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                min-height: 150px;
+                border-radius: 24px;
+                background: root.is_dirty ? #fffaf1 : #ffffff;
+                border-width: 1px;
+                border-color: root.is_dirty ? #f3dfbd : #e5ebf3;
+
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 12px;
+
+                    HorizontalLayout {
+                        height: 26px;
+                        spacing: 8px;
+
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 4px;
+                            background: root.is_dirty ? #efaa45 : #6f7ee8;
+                        }
+
+                        Text {
+                            text: "LATEST MESSAGE";
+                            color: root.is_dirty ? #9a7442 : #8995a6;
+                            font-size: 11px;
+                            font-weight: 700;
+                            letter-spacing: 0.8px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Text {
+                        text: root.server_message;
+                        color: #172033;
+                        font-size: 18px;
+                        font-weight: 600;
+                        wrap: TextWrap.word-wrap;
+                        vertical-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 58px;
+                border-radius: 18px;
+                background: #edf2f8;
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 10px;
+
+                    Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 16px;
+                        background: #dfe7f1;
+
+                        Text {
+                            text: "*";
+                            color: #627087;
+                            font-size: 18px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+
+                        Text {
+                            text: "LAST UPDATE";
+                            color: #8995a6;
+                            font-size: 9px;
+                            font-weight: 700;
+                            letter-spacing: 0.7px;
+                        }
+
+                        Text {
+                            text: "\{root.last_message_time.hour}:\{root.last_message_time.minute}:\{root.last_message_time.second}  -  \{root.last_message_date.day}/\{root.last_message_date.month}/\{root.last_message_date.year}";
+                            color: #475268;
+                            font-size: 13px;
+                            font-weight: 600;
+                        }
+                    }
+                }
+            }
         }
     }
 }
-
