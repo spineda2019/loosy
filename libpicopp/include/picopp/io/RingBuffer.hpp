@@ -36,6 +36,7 @@ class RingBuffer final {
     inline constexpr explicit RingBuffer() noexcept
         : buf_{}, read_idx_{0}, write_idx_{0} {}
 
+    [[nodiscard]]
     inline constexpr std::expected<void, Err> Push(T&& val) noexcept {
         const auto write_idx = write_idx_.load(std::memory_order_relaxed);
         auto next = write_idx + 1;
@@ -56,6 +57,7 @@ class RingBuffer final {
 
     template <class... Args>
         requires std::is_constructible_v<T, Args&&...>
+    [[nodiscard]]
     inline constexpr std::expected<void, Err> Emplace(Args&&... val) noexcept {
         const auto write_idx = write_idx_.load(std::memory_order_relaxed);
         auto next = write_idx + 1;
@@ -76,7 +78,9 @@ class RingBuffer final {
 
  private:
     static inline constexpr auto cache_line{
-        std::hardware_destructive_interference_size};
+        // std::hardware_destructive_interference_size
+        // ^ I want to use that, but this gives us compiler errors
+        64};
     std::array<T, N> buf_;
     alignas(cache_line) std::atomic<std::size_t> read_idx_;
     alignas(cache_line) std::atomic<std::size_t> write_idx_;
