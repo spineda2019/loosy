@@ -6,8 +6,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
-#define LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
+#ifndef LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_
+#define LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_
 
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@
 #include <span>
 #include <type_traits>
 //
-#include <picopp/types.hpp>
+#include <seb/types.hpp>
 
 namespace pico::io {
 class IWriter final {
@@ -77,4 +77,4 @@ static_assert(std::is_trivially_move_constructible_v<IWriter>);
 static_assert(std::is_trivially_move_assignable_v<IWriter>);
 }  // namespace pico::io
 
-#endif  // LIBPICOPP_INCLUDE_PICOPP_IO_WRITER_HPP_
+#endif  // LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_

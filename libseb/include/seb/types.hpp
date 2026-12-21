@@ -6,12 +6,12 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef LIBPICOPP_INCLUDE_PICOPP_TYPES_HPP_
-#define LIBPICOPP_INCLUDE_PICOPP_TYPES_HPP_
+#ifndef LIBSEB_INCLUDE_SEB_TYPES_HPP_
+#define LIBSEB_INCLUDE_SEB_TYPES_HPP_
 
 namespace pico {
 template <class Ret, class... Args>
 using FuncPtr = Ret (*)(Args...);
 }
 
-#endif  // LIBPICOPP_INCLUDE_PICOPP_TYPES_HPP_
+#endif  // LIBSEB_INCLUDE_SEB_TYPES_HPP_

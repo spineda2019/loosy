@@ -15,7 +15,6 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
-#include <new>
 #include <type_traits>
 #include <utility>
 
