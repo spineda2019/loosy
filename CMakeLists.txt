@@ -34,7 +34,7 @@ endif()
 include(cmake/CompilerOptions.cmake)
 
 # Platform-independent static libraries (built on both host and Pico)
-add_subdirectory(libshell)
+add_subdirectory(libseb)
 
 # Target-specific static libraries and firmware executable
 if(UART_SHELL_BUILD_FIRMWARE)
