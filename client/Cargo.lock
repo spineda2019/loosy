@@ -2618,6 +2618,7 @@ dependencies = [
 name = "loosy_ios"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "libcomm",
  "slint",
  "slint-build",

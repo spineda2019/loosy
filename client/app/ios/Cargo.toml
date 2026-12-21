@@ -4,6 +4,7 @@ edition.workspace = true
 version.workspace = true
 
 [dependencies]
+chrono = "0.4.46"
 libcomm.workspace = true
 slint.workspace = true
 tokio = { workspace = true, features = [
