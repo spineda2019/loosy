@@ -50,18 +50,7 @@ int main() {
         logger.Log("Hello\n");
     }
 
-    pico::GPIO<pico::Direction::Out> status_led{pico::pins::GpioPin::One};
-
-    status_led.Pull(pico::PullDir::High);
-
-    constexpr auto Flip = [](pico::PullDir dir) noexcept -> pico::PullDir {
-        switch (dir) {
-            case pico::PullDir::High:
-                return pico::PullDir::Low;
-            case pico::PullDir::Low:
-                return pico::PullDir::High;
-        }
-    };
+    pico::Blinker status_led{pico::pins::GpioPin::One, pico::PullDir::High};
 
     ::uint32_t sleep_duration{250};
 
@@ -87,11 +76,8 @@ int main() {
                     return pico::net::TcpServer{con, 42420};
                 })};
 
-    auto pull{pico::PullDir::High};
-
     while (true) {
-        status_led.Pull(pull);
-        pull = Flip(pull);
+        status_led.Blink();
 
         for (pico::net::TcpServer const& server : maybe_server) {
             (void)server;
