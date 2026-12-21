@@ -123,19 +123,31 @@ async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Res {
                     match message {
                         TaskMessage::Message(m) => match m {
                             libcomm::Message::Heartbeat => {
-                                aw.set_server_status(slint::SharedString::from("Idle"));
-                                aw.set_server_message(slint::SharedString::from("Heartbeat"));
+                                if !aw.get_is_dirty() {
+                                    aw.set_server_status(slint::SharedString::from("Up"));
+                                    aw.set_server_message(slint::SharedString::from("Heartbeat"));
+                                }
                             }
                             libcomm::Message::EventNotification(ev) => {
                                 aw.set_server_status(slint::SharedString::from("Up"));
                                 match ev {
-                                    libcomm::Event::LightThresholdExceeded => aw
-                                        .set_server_message(slint::SharedString::from(
-                                            "Lighst are on!",
-                                        )),
-                                    libcomm::Event::LightClear => aw.set_server_message(
-                                        slint::SharedString::from("Lighst have been turned off."),
-                                    ),
+                                    libcomm::Event::LightThresholdExceeded => {
+                                        if !aw.get_is_dirty() {
+                                            aw.set_server_message(slint::SharedString::from(
+                                                "Lights are on!",
+                                            ));
+                                        }
+
+                                        aw.set_is_dirty(true);
+                                    }
+                                    libcomm::Event::LightClear => {
+                                        if aw.get_is_dirty() {
+                                            aw.set_server_message(slint::SharedString::from(
+                                                "Lighst have been turned off.",
+                                            ));
+                                        }
+                                        aw.set_is_dirty(false);
+                                    }
                                 };
                             }
                             libcomm::Message::ErrorNotification(er) => {
@@ -170,7 +182,7 @@ async fn ui(rx: std::sync::mpsc::Receiver<TaskMessage>) -> Res {
 
     let pump_task = tokio::spawn(pump_messages(rx, weak_handle));
 
-    window.run().map_err(AppError::SlintPlatform)?;
+    tokio::task::block_in_place(|| window.run().map_err(AppError::SlintPlatform))?;
 
     pump_task.await.map_err(AppError::Join)?
 }

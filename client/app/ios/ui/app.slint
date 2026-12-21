@@ -8,6 +8,8 @@ export component AppWindow inherits Window {
 
     in-out property <string> server_status: "...";
 
+    in-out property <bool> is_dirty: false;
+
     in-out property <string> server_message: "...";
     in-out property <Date> last_message_date: {
         day: 1,
