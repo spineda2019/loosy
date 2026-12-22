@@ -19,7 +19,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                       std::size_t size) {
     constexpr std::size_t kSlots = 8;
     constexpr std::size_t kCapacity = kSlots - 1;
-    pico::io::RingBuffer<std::uint8_t, kSlots> buffer;
+    seb::io::RingBuffer<std::uint8_t, kSlots> buffer;
 
     for (std::size_t i = 0; i < size; ++i) {
         const auto value = data[i];
