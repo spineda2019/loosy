@@ -2,6 +2,17 @@
   "version": 3,
   "configurePresets": [
     {
+      "name": "firmware",
+      "displayName": "Pico runtime firmware",
+      "description": "Configure Raspberry Pi Pico firmware.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "UART_SHELL_BUILD_FIRMWARE": "ON",
+        "BUILD_TESTS": "OFF"
+      }
+    },
+    {
       "name": "tests",
       "displayName": "Native unit tests",
       "description": "Configure host-native unit tests.",
@@ -14,25 +25,33 @@
       }
     },
     {
-      "name": "firmware",
-      "displayName": "Pico runtime firmware",
-      "description": "Configure Raspberry Pi Pico firmware in build/pico.",
+      "name": "fuzz",
+      "displayName": "Native fuzz tests",
+      "description": "Configure the Clang libFuzzer target.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
-        "UART_SHELL_BUILD_FIRMWARE": "ON",
-        "BUILD_TESTS": "OFF"
+        "UART_SHELL_BUILD_FIRMWARE": "OFF",
+        "BUILD_TESTS": "ON",
+        "FUZZ_TESTS": "ON",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang"
       }
     }
   ],
   "buildPresets": [
     {
+      "name": "firmware",
+      "configurePreset": "firmware"
+    },
+    {
       "name": "tests",
       "configurePreset": "tests"
     },
     {
-      "name": "firmware",
-      "configurePreset": "firmware"
+      "name": "fuzz",
+      "configurePreset": "fuzz"
     }
   ],
   "testPresets": [
