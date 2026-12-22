@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "tests",
+      "displayName": "Native unit tests",
+      "description": "Configure host-native unit tests.",
+      "binaryDir": "${sourceDir}/build_test",
+      "cacheVariables": {
+        "UART_SHELL_BUILD_FIRMWARE": "OFF",
+        "BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "firmware",
+      "displayName": "Pico runtime firmware",
+      "description": "Configure Raspberry Pi Pico firmware in build/pico.",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "UART_SHELL_BUILD_FIRMWARE": "ON",
+        "BUILD_TESTS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "tests",
+      "configurePreset": "tests"
+    },
+    {
+      "name": "firmware",
+      "configurePreset": "firmware"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "tests",
+      "configurePreset": "tests",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

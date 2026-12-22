@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.21)
 
+# This should only ever be opted out of to build and run unit tests
 option(UART_SHELL_BUILD_FIRMWARE "Build app for Raspberry Pi Pico" ON)
-option(UART_SHELL_BUILD_TESTS    "Build host unit tests" OFF)
+option(BUILD_TESTS    "Build host unit tests" OFF)
 
-if(UART_SHELL_BUILD_FIRMWARE AND UART_SHELL_BUILD_TESTS)
-    message(FATAL_ERROR "Cannot simultaneously configure Pico firmware and host tests.")
+if(UART_SHELL_BUILD_FIRMWARE AND BUILD_TESTS)
+    message(FATAL_ERROR "Cannot simultaneously configure Pico firmware and host tests due to needing a native toolchain for unit tests.")
 endif()
 
 # This project uses wifi
@@ -42,7 +43,3 @@ if(UART_SHELL_BUILD_FIRMWARE)
     add_subdirectory(server)
 endif()
 
-if(UART_SHELL_BUILD_TESTS)
-    include(CTest)
-    enable_testing()
-endif()
