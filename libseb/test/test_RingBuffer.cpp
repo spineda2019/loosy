@@ -26,4 +26,9 @@ TEST(test_suite_name, simple_pushes_and_pops) {
         ASSERT_TRUE(pop_result.has_value());
         ASSERT_EQ(pop_result.value(), 42);
     }
+
+    {
+        const auto pop_result{char_ring_buf.Pop()};
+        ASSERT_FALSE(pop_result.has_value());
+    }
 }
