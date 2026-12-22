@@ -9,10 +9,12 @@
 #ifndef LIBSEB_INCLUDE_SEB_IO_RINGBUFFER_HPP_
 #define LIBSEB_INCLUDE_SEB_IO_RINGBUFFER_HPP_
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <execution>
 #include <expected>
 #include <memory>
 #include <type_traits>
@@ -39,11 +41,14 @@ class RingBuffer final {
     struct PopNoReturn final {};
 
  public:
-    inline constexpr explicit RingBuffer() noexcept
+    inline constexpr explicit RingBuffer() noexcept(
+        std::is_nothrow_default_constructible_v<T>)
         : buf_{}, read_idx_{0}, write_idx_{0} {}
 
     [[nodiscard]]
-    inline constexpr std::expected<void, Err> Push(T&& val) noexcept {
+    inline constexpr std::expected<void, Err> Push(T&& val) noexcept
+        requires(std::is_nothrow_constructible_v<T, T &&>)
+    {
         const auto write_idx = write_idx_.load(std::memory_order_relaxed);
         auto next = write_idx + 1;
         if (next == capacity) {
@@ -62,7 +67,7 @@ class RingBuffer final {
     }
 
     template <class... Args>
-        requires std::is_constructible_v<T, Args&&...>
+        requires std::is_nothrow_constructible_v<T, Args&&...>
     [[nodiscard]]
     inline constexpr std::expected<void, Err> Emplace(Args&&... val) noexcept {
         const auto write_idx = write_idx_.load(std::memory_order_relaxed);
@@ -85,7 +90,7 @@ class RingBuffer final {
     /// Pops a value from the buffer if possible and returns it by value. The
     /// object in the values original memory location will in a moved-from state
     inline constexpr std::expected<T, Err> Pop() noexcept
-        requires(std::is_move_constructible_v<T>)
+        requires(std::is_nothrow_move_constructible_v<T>)
     {
         auto const read_idx{read_idx_.load(std::memory_order_relaxed)};
         if (read_idx == write_idx_.load(std::memory_order_acquire)) {
@@ -117,12 +122,15 @@ class RingBuffer final {
         if constexpr (!std::is_trivially_destructible_v<T>) {
             std::destroy_at(buf_.begin() + read_idx);
         }
+        std::construct_at(buf_.begin() + read_idx);
 
         auto next_read_idx{read_idx + 1};
         if (next_read_idx == capacity) {
             next_read_idx = 0;
         }
         read_idx_.store(next_read_idx, std::memory_order_release);
+
+        return std::expected<void, Err>{};
     }
 
  private:
