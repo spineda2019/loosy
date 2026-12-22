@@ -6,7 +6,7 @@
       "displayName": "Native unit tests",
       "description": "Configure host-native unit tests.",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build_test",
+      "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
         "UART_SHELL_BUILD_FIRMWARE": "OFF",
         "BUILD_TESTS": "ON",

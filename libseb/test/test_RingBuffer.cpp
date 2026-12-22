@@ -8,4 +8,6 @@
 
 #include <gtest/gtest.h>
 
+#include <seb/io/RingBuffer.hpp>
+
 TEST(LibsebTest, Scaffold) { SUCCEED(); }

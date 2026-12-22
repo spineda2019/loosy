@@ -30,6 +30,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(UART_SHELL_BUILD_FIRMWARE)
     pico_sdk_init()
+elseif(BUILD_TESTS)
+    include(CTest)
+    enable_testing()
 endif()
 
 include(cmake/CompilerOptions.cmake)
