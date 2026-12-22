@@ -61,6 +61,13 @@
       "output": {
         "outputOnFailure": true
       }
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }

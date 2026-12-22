@@ -12,6 +12,9 @@
 //
 #include <seb/io/RingBuffer.hpp>
 
+// libFuzzer supplies each generated or mutated input as data[0..size).
+// `LLVMFuzzerTestOneInput` is a special function that the fuzzer will know
+// to call with our fuzzed inputs
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                       std::size_t size) {
     constexpr std::size_t kSlots = 8;
@@ -19,10 +22,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     pico::io::RingBuffer<std::uint8_t, kSlots> buffer;
 
     for (std::size_t i = 0; i < size; ++i) {
-        const auto result =
-            (data[i] & 1U) != 0
-                ? buffer.Emplace(data[i])
-                : buffer.Push(static_cast<std::uint8_t>(data[i]));
+        const auto value = data[i];
+        const auto result = (value & 1U) != 0
+                                ? buffer.Emplace(value)
+                                : buffer.Push(static_cast<std::uint8_t>(value));
 
         if (result.has_value() != (i < kCapacity)) {
             std::abort();

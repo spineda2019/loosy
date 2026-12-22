@@ -51,4 +51,17 @@ if(FUZZ_TESTS)
         PRIVATE
             -fsanitize=fuzzer,address,undefined
     )
+
+    set(fuzz_corpus_dir "${CMAKE_CURRENT_BINARY_DIR}/fuzz_corpus")
+    file(MAKE_DIRECTORY "${fuzz_corpus_dir}")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_corpus/seed"
+        "${fuzz_corpus_dir}/seed"
+        COPYONLY
+    )
+
+    add_test(
+        NAME seb_fuzz_tests
+        COMMAND seb_fuzz_tests -runs=1000 "${fuzz_corpus_dir}"
+    )
 endif()
