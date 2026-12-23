@@ -6,8 +6,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#ifndef LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_
-#define LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_
+#ifndef LIBSEB_INCLUDE_SEB_IO_IWRITER_HPP_
+#define LIBSEB_INCLUDE_SEB_IO_IWRITER_HPP_
 
 #include <algorithm>
 #include <array>
@@ -20,6 +20,7 @@
 #include <seb/types.hpp>
 
 namespace pico::io {
+template <bool AutoFlush>
 class IWriter final {
  public:
     struct VTable final {
@@ -56,6 +57,17 @@ class IWriter final {
         }
     }
 
+    // rule of 5
+ public:
+    ~IWriter()
+        requires(AutoFlush)
+    {
+        try {
+            this->Flush();
+        } catch (...) {
+        }
+    }
+
  private:
     static inline constexpr auto cache_line{
         std::hardware_constructive_interference_size};
@@ -70,11 +82,13 @@ class IWriter final {
     VTable const* vt_;
 };
 
-static_assert(std::is_trivially_destructible_v<IWriter>);
-static_assert(std::is_trivially_copy_constructible_v<IWriter>);
-static_assert(std::is_trivially_copy_assignable_v<IWriter>);
-static_assert(std::is_trivially_move_constructible_v<IWriter>);
-static_assert(std::is_trivially_move_assignable_v<IWriter>);
+static_assert(std::is_trivially_destructible_v<IWriter<false>>);
+static_assert(std::is_trivially_copy_constructible_v<IWriter<false>>);
+static_assert(std::is_trivially_copy_assignable_v<IWriter<false>>);
+static_assert(std::is_trivially_move_constructible_v<IWriter<false>>);
+static_assert(std::is_trivially_move_assignable_v<IWriter<false>>);
+
+static_assert(!std::is_trivially_destructible_v<IWriter<true>>);
 }  // namespace pico::io
 
-#endif  // LIBSEB_INCLUDE_SEB_IO_WRITER_HPP_
+#endif  // LIBSEB_INCLUDE_SEB_IO_IWRITER_HPP_
