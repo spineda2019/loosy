@@ -90,7 +90,7 @@ struct TcpServerInternals<true>::ServerClientImpl final {
 };
 
 struct TcpServerInternals<true>::PrivateAccesor final {
-    using Self = TcpServerInternals<true>;
+    using Self = TcpServer;
     using DataHandle =
         std::unique_ptr<::pbuf, decltype([](::pbuf* ptr) noexcept {
                             if (ptr) {
@@ -147,13 +147,11 @@ struct TcpServerInternals<true>::PrivateAccesor final {
     };
 };
 
-TcpServerInternals<true>::~TcpServerInternals() noexcept = default;
-TcpServerInternals<true>::TcpServerInternals(
-    TcpServerInternals&& other) noexcept
+TcpServer::~TcpServerInternals() noexcept = default;
+TcpServer::TcpServerInternals(TcpServerInternals&& other) noexcept
     : server_{std::move(other.server_)},
       done_{std::exchange(other.done_, true)} {}
-TcpServerInternals<true>& TcpServerInternals<true>::operator=(
-    TcpServerInternals&& other) noexcept {
+TcpServer& TcpServer::operator=(TcpServerInternals&& other) noexcept {
     if (this == &other) {
         return *this;
     }
@@ -164,12 +162,11 @@ TcpServerInternals<true>& TcpServerInternals<true>::operator=(
     return *this;
 };
 
-TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
-                                             ::uint16_t tcp_port) noexcept
+TcpServer::TcpServerInternals(WifiConnection const&,
+                              ::uint16_t tcp_port) noexcept
     : server_{[](::uint16_t port, TcpServerInternals* self) noexcept
-                  -> std::unique_ptr<
-                      TcpServerInternals<true>::ServerClientImpl> {
-          using ServerClient = TcpServerInternals<true>::ServerClientImpl;
+                  -> std::unique_ptr<TcpServer::ServerClientImpl> {
+          using ServerClient = TcpServer::ServerClientImpl;
           std::unique_ptr<ServerClient> server{new (std::nothrow) ServerClient};
           if (!server) {
               // TODO(SEP): check for null when used
@@ -211,7 +208,7 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
               server->server_handle.get(),
               [](void* opaque_self, ::tcp_pcb* conn_pcb,
                  ::err_t accept_err) noexcept -> ::err_t {
-                  using Internals = TcpServerInternals<true>;
+                  using Internals = TcpServer;
                   auto concrete_self{static_cast<Internals*>(opaque_self)};
                   if (accept_err != ::ERR_OK) {
                       // This is quite a fatal error
@@ -282,18 +279,17 @@ TcpServerInternals<true>::TcpServerInternals(WifiConnection const&,
       }(tcp_port, this)},
       done_{false} {}
 
-std::expected<void, TcpServerInternals<true>::SendErr>
-TcpServerInternals<true>::Send(std::span<const std::uint8_t> buf) noexcept {
+std::expected<void, TcpServer::SendErr> TcpServer::Send(
+    std::span<const std::uint8_t> buf) noexcept {
     if (!done_ && server_ && server_->client_handle) [[likely]] {
         if (::tcp_write(server_->client_handle.get(), buf.data(), buf.size(),
                         TCP_WRITE_FLAG_COPY) != ::ERR_OK) {
-            return std::unexpected(
-                TcpServerInternals<true>::SendErr::SendFailed);
+            return std::unexpected(TcpServer::SendErr::SendFailed);
         } else {
-            return std::expected<void, TcpServerInternals<true>::SendErr>{};
+            return std::expected<void, TcpServer::SendErr>{};
         }
     } else {
-        return std::unexpected(TcpServerInternals<true>::SendErr::ServerDone);
+        return std::unexpected(TcpServer::SendErr::ServerDone);
     }
 }
 
