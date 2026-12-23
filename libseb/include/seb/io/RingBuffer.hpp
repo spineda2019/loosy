@@ -44,11 +44,13 @@ class RingBuffer final {
         std::is_nothrow_default_constructible_v<T>)
         : buf_{}, read_idx_{0}, write_idx_{0} {}
 
+    /// CAUTION!: While `RingBuffer` is movable, it is not atomic
     inline constexpr explicit RingBuffer(RingBuffer&& other) noexcept(
         std::is_nothrow_move_constructible_v<T>)
         : buf_{std::move(other.buf_)},
           read_idx_{other.read_idx_.load()},  // just copy in the underlying val
           write_idx_{other.write_idx_.load()} {}
+    /// CAUTION!: While `RingBuffer` is movable, it is not atomic
     inline constexpr RingBuffer& operator=(RingBuffer&& other) noexcept(
         std::is_nothrow_move_constructible_v<T>) {
         if (this != &other) {

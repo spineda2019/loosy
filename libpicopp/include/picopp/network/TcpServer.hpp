@@ -17,6 +17,7 @@
 #include <span>
 //
 #include <picopp/network/WifiConnection.hpp>
+#include <seb/io/RingBuffer.hpp>
 
 namespace pico::net {
 namespace detail {
@@ -81,6 +82,7 @@ class TcpServerInternals<true> final {
 
     // members
  private:
+    seb::io::RingBuffer<std::uint8_t, 64> buf_;
     std::unique_ptr<ServerClientImpl> server_;
     bool done_;
 };

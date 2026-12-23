@@ -149,22 +149,23 @@ struct TcpServerInternals<true>::PrivateAccesor final {
 
 TcpServer::~TcpServerInternals() noexcept = default;
 TcpServer::TcpServerInternals(TcpServerInternals&& other) noexcept
-    : server_{std::move(other.server_)},
+    : buf_{std::move(other.buf_)},
+      server_{std::move(other.server_)},
       done_{std::exchange(other.done_, true)} {}
 TcpServer& TcpServer::operator=(TcpServerInternals&& other) noexcept {
-    if (this == &other) {
-        return *this;
+    if (this != &other) {
+        buf_ = std::move(other.buf_);
+        server_ = std::move(other.server_);
+        done_ = std::exchange(other.done_, true);
     }
-
-    server_ = std::move(other.server_);
-    done_ = std::exchange(other.done_, true);
 
     return *this;
 };
 
 TcpServer::TcpServerInternals(WifiConnection const&,
                               ::uint16_t tcp_port) noexcept
-    : server_{[](::uint16_t port, TcpServerInternals* self) noexcept
+    : buf_{},
+      server_{[](::uint16_t port, TcpServerInternals* self) noexcept
                   -> std::unique_ptr<TcpServer::ServerClientImpl> {
           using ServerClient = TcpServer::ServerClientImpl;
           std::unique_ptr<ServerClient> server{new (std::nothrow) ServerClient};
