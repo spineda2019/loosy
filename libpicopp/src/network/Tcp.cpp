@@ -151,12 +151,35 @@ TcpServer::~TcpServerInternals() noexcept = default;
 TcpServer::TcpServerInternals(TcpServerInternals&& other) noexcept
     : buf_{std::move(other.buf_)},
       server_{std::move(other.server_)},
-      done_{std::exchange(other.done_, true)} {}
+      done_{std::exchange(other.done_, true)} {
+    if (this->server_) {
+        // points callback args to the new moved-into object
+        if (::tcp_pcb* server_handle{this->server_->server_handle.get()};
+            server_handle) {
+            ::tcp_arg(server_handle, this);
+        }
+        if (::tcp_pcb* client_handle{this->server_->client_handle.get()};
+            client_handle) {
+            ::tcp_arg(client_handle, this);
+        }
+    }
+}
 TcpServer& TcpServer::operator=(TcpServerInternals&& other) noexcept {
     if (this != &other) {
         buf_ = std::move(other.buf_);
         server_ = std::move(other.server_);
         done_ = std::exchange(other.done_, true);
+        if (this->server_) {
+            // points callback args to the new moved-into object
+            if (::tcp_pcb* server_handle{this->server_->server_handle.get()};
+                server_handle) {
+                ::tcp_arg(server_handle, this);
+            }
+            if (::tcp_pcb* client_handle{this->server_->client_handle.get()};
+                client_handle) {
+                ::tcp_arg(client_handle, this);
+            }
+        }
     }
 
     return *this;
