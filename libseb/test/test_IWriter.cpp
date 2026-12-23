@@ -50,7 +50,7 @@ TEST(test_suite_name, AutoFlush) {
     {
         constexpr auto func = []() -> bool {
             WriterImpl concrete_impl{};
-            constexpr seb::io::IWriter<true>::VTable vtab{
+            const seb::io::IWriter<true>::VTable vtab{
                 .write =
                     [](void* opaque_self, std::span<const std::uint8_t> bytes) {
                         static_cast<WriterImpl*>(opaque_self)->Write(bytes);
@@ -72,6 +72,9 @@ TEST(test_suite_name, AutoFlush) {
             return concrete_impl.written.compare("ab") == 0;
         };
 
+        // this is proof that the whole type, even our manual vtable machinery,
+        // is constexpr compatable so long as the implementing type the vtable
+        // points to is as well. Thanks for the inspo zig!
         static_assert(func());
     }
 }

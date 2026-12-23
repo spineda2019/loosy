@@ -9,7 +9,7 @@
 #ifndef LIBSEB_INCLUDE_SEB_TYPES_HPP_
 #define LIBSEB_INCLUDE_SEB_TYPES_HPP_
 
-namespace pico {
+namespace seb {
 template <class Ret, class... Args>
 using FuncPtr = Ret (*)(Args...);
 }

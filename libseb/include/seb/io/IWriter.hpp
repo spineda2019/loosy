@@ -23,7 +23,7 @@ template <bool AutoFlush, std::size_t BufSize = 64>
 class IWriter final {
  public:
     struct VTable final {
-        pico::FuncPtr<void, void*, std::span<const std::uint8_t>> write;
+        seb::FuncPtr<void, void*, std::span<const std::uint8_t>> write;
     };
 
  public:
