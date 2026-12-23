@@ -78,3 +78,35 @@ TEST(test_suite_name, AutoFlush) {
         static_assert(func());
     }
 }
+
+TEST(test_suite_name, NoFlush) {
+    struct WriterImpl final {
+        std::string written{};
+
+        constexpr void Write(std::span<const std::uint8_t> bytes) {
+            written.append_range(bytes);
+        }
+    };
+
+    // runtime
+    {
+        WriterImpl concrete_impl{};
+        const seb::io::IWriter<false>::VTable vtab{
+            .write =
+                [](void* opaque_self, std::span<const std::uint8_t> bytes) {
+                    static_cast<WriterImpl*>(opaque_self)->Write(bytes);
+                },
+        };
+
+        {
+            seb::io::IWriter<false> writer{&concrete_impl, vtab};
+            ASSERT_TRUE(concrete_impl.written.empty());
+            const std::array<std::uint8_t, 2> to_add{'a', 'b'};
+            writer.Add(to_add);
+            ASSERT_TRUE(concrete_impl.written.empty());
+        }
+
+        ASSERT_TRUE(concrete_impl.written.empty());
+        ASSERT_NE(concrete_impl.written.compare("ab"), 0);
+    }
+}
