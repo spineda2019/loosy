@@ -13,6 +13,7 @@ target_include_directories(uart_shell_pico
 target_link_libraries(uart_shell_pico
     PUBLIC  # Consumers of this library see that we link against pico_stdlib
         pico_stdlib
+        seb
     PRIVATE  # Consumers of this library don't see this
         uart_shell::options
 )

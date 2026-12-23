@@ -14,7 +14,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <execution>
 #include <expected>
 #include <memory>
 #include <type_traits>
