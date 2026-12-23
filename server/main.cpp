@@ -30,7 +30,7 @@ constexpr const char* password{WIFI_PASSWD};
 }  // namespace anon_main
 }  // anonymous namespace
 
-int main() {
+int main(void) {
     /*
     constexpr auto uart_bus{pico::pins::UartBus::Uart1};
     using UartPin = pico::pins::UartPin<uart_bus>;

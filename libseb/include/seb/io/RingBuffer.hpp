@@ -44,6 +44,27 @@ class RingBuffer final {
         std::is_nothrow_default_constructible_v<T>)
         : buf_{}, read_idx_{0}, write_idx_{0} {}
 
+    inline constexpr explicit RingBuffer(RingBuffer&& other) noexcept(
+        std::is_nothrow_move_constructible_v<T>)
+        : buf_{std::move(other.buf_)},
+          read_idx_{other.read_idx_.load()},  // just copy in the underlying val
+          write_idx_{other.write_idx_.load()} {}
+    inline constexpr RingBuffer& operator=(RingBuffer&& other) noexcept(
+        std::is_nothrow_move_constructible_v<T>) {
+        if (this != &other) {
+            buf_ = std::move(other.buf_);
+            // just copy in the underlying vals
+            read_idx_ = other.read_idx_.load();
+            write_idx_ = other.write_idx_.load();
+        }
+
+        return *this;
+    }
+    inline constexpr explicit RingBuffer(RingBuffer const& other) =
+        delete ("Atomics are not copyable");
+    inline constexpr RingBuffer& operator=(RingBuffer const& other) =
+        delete ("Atomics are not copyable");
+
     [[nodiscard]]
     inline constexpr std::expected<void, Err> Push(T&& val) noexcept
         requires(std::is_nothrow_constructible_v<T, T &&>)
