@@ -13,14 +13,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <new>
 #include <span>
 #include <type_traits>
 //
 #include <seb/types.hpp>
 
-namespace pico::io {
-template <bool AutoFlush>
+namespace seb::io {
+template <bool AutoFlush, std::size_t BufSize = 64>
 class IWriter final {
  public:
     struct VTable final {
@@ -44,11 +43,11 @@ class IWriter final {
             if (sentinel_ == buf_.size()) {
                 this->Flush();
             }
-            const Buffer::size_type free_space{buf_.size() - sentinel_};
-            const Buffer::size_type remaining_to_copy{
+            using SizeT = typename Buffer::size_type;
+            const SizeT free_space{buf_.size() - sentinel_};
+            const SizeT remaining_to_copy{
                 static_cast<Buffer::size_type>(mem.end() - it)};
-            const Buffer::size_type to_copy{
-                std::min(free_space, remaining_to_copy)};
+            const SizeT to_copy{std::min(free_space, remaining_to_copy)};
             Span::iterator const next{it +
                                       static_cast<std::ptrdiff_t>(to_copy)};
             std::copy(it, next, buf_.begin() + sentinel_);
@@ -59,7 +58,7 @@ class IWriter final {
 
     // rule of 5
  public:
-    ~IWriter()
+    constexpr ~IWriter() noexcept
         requires(AutoFlush)
     {
         try {
@@ -68,14 +67,16 @@ class IWriter final {
         }
     }
 
- private:
-    static inline constexpr auto cache_line{
-        std::hardware_constructive_interference_size};
-    using Buffer = std::array<std::uint8_t, cache_line>;
+    constexpr ~IWriter() noexcept
+        requires(!AutoFlush)
+    = default;
 
  private:
-    alignas(cache_line) Buffer buf_;
-    Buffer::size_type sentinel_;
+    using Buffer = std::array<std::uint8_t, BufSize>;
+
+ private:
+    alignas(BufSize) Buffer buf_;
+    typename Buffer::size_type sentinel_;
     /// May be null if the implementation does not hold internal state
     void* impl_;
     /// May never be null.
@@ -89,6 +90,6 @@ static_assert(std::is_trivially_move_constructible_v<IWriter<false>>);
 static_assert(std::is_trivially_move_assignable_v<IWriter<false>>);
 
 static_assert(!std::is_trivially_destructible_v<IWriter<true>>);
-}  // namespace pico::io
+}  // namespace seb::io
 
 #endif  // LIBSEB_INCLUDE_SEB_IO_IWRITER_HPP_

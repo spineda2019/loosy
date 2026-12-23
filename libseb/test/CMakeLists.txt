@@ -10,6 +10,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(seb_tests
     test_RingBuffer.cpp
+    test_IWriter.cpp
 )
 
 target_link_libraries(seb_tests
